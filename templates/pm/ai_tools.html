@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}AI Tools — Project Manager{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <div class="sidebar">
+    <a href="/pm/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">🤖</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Project Manager</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <div class="nav-section">My Work</div>
+      <a href="/pm/dashboard" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        My Projects
+      </a>
+      <a href="/pm/expenses" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M2 14L6 10 9 12 14 2"/></svg>
+        Expenses
+      </a>
+      <a href="/pm/risks" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M8 2L15 14H1L8 2z"/><line x1="8" y1="7" x2="8" y2="10"/></svg>
+        Risk Register
+      </a>
+      <a href="/pm/ai-tools" class="nav-item active">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+        AI Tools
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() if user else 'PM' }}</div>
+        <div><div class="user-name">{{ user.name if user else '' }}</div><div class="user-role-lbl">Project Manager</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div><div class="topbar-title">AI-Powered Tools</div><div class="topbar-sub">Intelligent project planning and analysis</div></div>
+    </div>
+    <div class="page-content">
+      <div class="grid-2">
+
+        <!-- Cost Estimator -->
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <div style="font-size:24px;">💰</div>
+            <div>
+              <div class="font-heading" style="font-size:14px;">Cost Estimator</div>
+              <div style="font-size:11px;color:var(--text3);">AI-powered budget prediction</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Project Type</label>
+            <select id="ce-type" class="form-select">
+              <option>Residential</option>
+              <option>Commercial</option>
+              <option>Industrial</option>
+              <option>Infrastructure</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Area (sq.ft)</label>
+              <input id="ce-area" class="form-input" type="number" value="5000" placeholder="Square feet">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Floors</label>
+              <input id="ce-floors" class="form-input" type="number" value="3" placeholder="Number of floors">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quality</label>
+            <select id="ce-quality" class="form-select">
+              <option>Standard</option>
+              <option>Premium</option>
+              <option>Luxury</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <select id="ce-location" class="form-select">
+              <option>Bengaluru</option>
+              <option>Chennai</option>
+              <option>Mysuru</option>
+              <option>Tumakuru</option>
+            </select>
+          </div>
+          <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="estimateCost()">Estimate Cost</button>
+          <div id="ce-result" style="margin-top:12px;padding:12px;background:var(--bg3);border-radius:8px;display:none;">
+            <div style="font-size:12px;color:var(--text3);margin-bottom:4px;">Estimated Cost</div>
+            <div style="font-size:18px;font-weight:700;color:var(--accent);" id="ce-cost">₹0</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;">Based on current market rates</div>
+          </div>
+        </div>
+
+        <!-- Timeline Predictor -->
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <div style="font-size:24px;">📅</div>
+            <div>
+              <div class="font-heading" style="font-size:14px;">Timeline Predictor</div>
+              <div style="font-size:11px;color:var(--text3);">AI-estimated project duration</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Project Type</label>
+            <select id="tp-type" class="form-select">
+              <option>Residential</option>
+              <option>Commercial</option>
+              <option>Industrial</option>
+              <option>Infrastructure</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Area (sq.ft)</label>
+              <input id="tp-area" class="form-input" type="number" value="5000" placeholder="Square feet">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Floors</label>
+              <input id="tp-floors" class="form-input" type="number" value="3" placeholder="Number of floors">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Workers Available</label>
+            <input id="tp-workers" class="form-input" type="number" value="50" placeholder="Team size">
+          </div>
+          <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="predictTimeline()">Predict Timeline</button>
+          <div id="tp-result" style="margin-top:12px;padding:12px;background:var(--bg3);border-radius:8px;display:none;">
+            <div style="font-size:12px;color:var(--text3);margin-bottom:4px;">Estimated Duration</div>
+            <div style="font-size:18px;font-weight:700;color:var(--green);" id="tp-months">0 months</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:6px;">Assuming consistent workforce</div>
+          </div>
+        </div>
+
+        <!-- Risk Analysis -->
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <div style="font-size:24px;">⚠️</div>
+            <div>
+              <div class="font-heading" style="font-size:14px;">Risk Analysis</div>
+              <div style="font-size:11px;color:var(--text3);">Predictive risk assessment</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Select Project</label>
+            <select id="ra-project" class="form-select">
+              {% for p in projects %}
+              <option value="{{ p['id'] }}">{{ p['name'] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="analyzeRisk()">Analyze Risks</button>
+          <div id="ra-result" style="margin-top:12px;display:none;">
+            <div id="ra-content"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+  async function estimateCost() {
+    const data = {
+      area_sqft: parseFloat(document.getElementById('ce-area').value),
+      category: document.getElementById('ce-type').value,
+      floors: parseInt(document.getElementById('ce-floors').value),
+      quality: document.getElementById('ce-quality').value,
+      location: document.getElementById('ce-location').value
+    };
+
+    if (!data.area_sqft) {
+      showToast('Please enter area.', 'error');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/ai/cost-estimate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      });
+      const d = await res.json();
+      
+      if (d.estimated) {
+        const resultEl = document.getElementById('ce-result');
+        const cost = d.estimated / 10000000;
+        document.getElementById('ce-cost').textContent = '₹' + cost.toFixed(2) + ' Cr';
+        resultEl.style.display = 'block';
+        showToast('Cost estimated successfully!', 'success');
+      } else {
+        showToast('No estimate returned.', 'error');
+      }
+    } catch (e) {
+      console.error(e);
+      showToast('Error estimating cost.', 'error');
+    }
+  }
+
+  async function predictTimeline() {
+    const data = {
+      area_sqft: parseFloat(document.getElementById('tp-area').value),
+      category: document.getElementById('tp-type').value,
+      floors: parseInt(document.getElementById('tp-floors').value),
+      workers: parseInt(document.getElementById('tp-workers').value)
+    };
+
+    if (!data.area_sqft || !data.workers) {
+      showToast('Please fill all fields.', 'error');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/ai/timeline', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      });
+      const d = await res.json();
+      
+      if (d.estimated_days) {
+        const months = Math.ceil(d.estimated_days / 30);
+        const resultEl = document.getElementById('tp-result');
+        document.getElementById('tp-months').textContent = months + ' months (' + d.estimated_days + ' days)';
+        resultEl.style.display = 'block';
+        showToast('Timeline predicted successfully!', 'success');
+      } else {
+        showToast('No timeline returned.', 'error');
+      }
+    } catch (e) {
+      console.error(e);
+      showToast('Error predicting timeline.', 'error');
+    }
+  }
+
+  async function analyzeRisk() {
+    const pid = parseInt(document.getElementById('ra-project').value);
+    if (!pid) {
+      showToast('Please select a project.', 'error');
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/ai/risk-analysis/${pid}`);
+      const d = await res.json();
+      
+      if (d && (d.overall_score !== undefined || d.risks)) {
+        let html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
+        if (d.overall_score !== undefined) {
+          const score = d.overall_score;
+          html += `<div style="padding:10px;background:${score > 70 ? 'rgba(239,68,68,0.1)' : score > 40 ? 'rgba(245,158,11,0.1)' : 'rgba(34,197,94,0.1)'};border-radius:6px;">
+            <div style="font-size:11px;color:var(--text3);">Overall Risk Score</div>
+            <div style="font-size:16px;font-weight:700;color:${score > 70 ? 'var(--red)' : score > 40 ? 'var(--orange)' : 'var(--green)'}">${score}%</div>
+          </div>`;
+        }
+        if (d.overall_level) {
+          const level = d.overall_level.toUpperCase();
+          const color = d.overall_level === 'high' ? 'var(--red)' : d.overall_level === 'medium' ? 'var(--orange)' : 'var(--green)';
+          html += `<div style="padding:10px;background:rgba(168,85,247,0.1);border-radius:6px;">
+            <div style="font-size:11px;color:var(--text3);">Risk Level</div>
+            <div style="font-size:14px;font-weight:700;color:${color}">${level}</div>
+          </div>`;
+        }
+        if (d.risks && Array.isArray(d.risks) && d.risks.length > 0) {
+          html += `<div style="grid-column:span 2;margin-top:8px;">
+            <div style="font-size:12px;font-weight:600;margin-bottom:8px;">Identified Risks:</div>
+            <div style="display:grid;gap:8px;">`;
+          d.risks.slice(0, 5).forEach(risk => {
+            const rColor = risk.severity === 'high' ? 'var(--red)' : risk.severity === 'medium' ? 'var(--orange)' : 'var(--green)';
+            html += `<div style="padding:8px;background:var(--bg3);border-left:3px solid ${rColor};border-radius:4px;">
+              <div style="font-size:11px;font-weight:600;color:${rColor};">${risk.title}</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:4px;">${risk.description}</div>
+            </div>`;
+          });
+          html += '</div></div>';
+        }
+        html += '</div>';
+        document.getElementById('ra-content').innerHTML = html;
+        document.getElementById('ra-result').style.display = 'block';
+        showToast('Risk analysis completed!', 'success');
+      } else {
+        showToast('No risk data returned.', 'error');
+      }
+    } catch (e) {
+      console.error(e);
+      showToast('Error analyzing risks.', 'error');
+    }
+  }
+</script>
+{% endblock %}
+
+{% endblock %}

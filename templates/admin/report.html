@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Report — {{ project['name'] }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',sans-serif; font-size:13px; line-height:1.6; color:#1a1a2e; background:#fff; }
+
+  /* Print button — hidden when printing */
+  .print-bar { background:#0f1117; padding:12px 40px; display:flex; align-items:center; justify-content:space-between; }
+  .print-bar span { color:#e8eaf0; font-size:13px; }
+  .print-btn { background:#3b82f6; color:#fff; border:none; border-radius:8px; padding:8px 20px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .print-btn:hover { background:#2563eb; }
+  .back-btn { background:transparent; color:#8892a4; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:8px 16px; font-size:12px; cursor:pointer; font-family:inherit; text-decoration:none; }
+
+  /* Report body */
+  .report { max-width:900px; margin:0 auto; padding:40px; }
+
+  /* Header */
+  .report-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:32px; padding-bottom:24px; border-bottom:2px solid #3b82f6; }
+  .company-name { font-family:'Space Grotesk',sans-serif; font-size:22px; font-weight:700; color:#3b82f6; }
+  .report-type { font-size:11px; color:#888; text-transform:uppercase; letter-spacing:1px; margin-top:3px; }
+  .report-meta { text-align:right; font-size:12px; color:#666; }
+  .report-meta strong { color:#1a1a2e; }
+
+  /* Project title section */
+  .project-title { margin-bottom:28px; }
+  .project-title h1 { font-family:'Space Grotesk',sans-serif; font-size:28px; font-weight:700; color:#1a1a2e; margin-bottom:6px; }
+  .project-title .meta { font-size:13px; color:#555; display:flex; gap:16px; flex-wrap:wrap; }
+  .meta-item::before { content:'•'; margin-right:6px; color:#3b82f6; }
+
+  /* Status badge */
+  .status-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; margin-top:8px; }
+  .status-on_track { background:#dcfce7; color:#166534; }
+  .status-at_risk   { background:#fef9c3; color:#854d0e; }
+  .status-delayed   { background:#fee2e2; color:#991b1b; }
+
+  /* KPI boxes */
+  .kpi-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:28px; }
+  .kpi-box { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; }
+  .kpi-box-label { font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:#888; margin-bottom:6px; }
+  .kpi-box-val { font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700; color:#1a1a2e; }
+  .kpi-box-val.accent { color:#3b82f6; }
+  .kpi-box-val.warn   { color:#d97706; }
+  .kpi-box-val.danger { color:#dc2626; }
+  .kpi-box-val.success{ color:#16a34a; }
+  .kpi-sub { font-size:11px; color:#888; margin-top:3px; }
+
+  /* Progress bar */
+  .progress-section { margin-bottom:28px; }
+  .progress-label { display:flex; justify-content:space-between; font-size:12px; color:#555; margin-bottom:6px; }
+  .progress-bar-bg { height:12px; background:#e2e8f0; border-radius:6px; overflow:hidden; }
+  .progress-bar-fill { height:100%; border-radius:6px; }
+
+  /* Section headings */
+  h2 { font-family:'Space Grotesk',sans-serif; font-size:16px; font-weight:600; color:#1a1a2e;
+       margin-bottom:14px; padding-bottom:8px; border-bottom:1px solid #e2e8f0; display:flex; align-items:center; gap:8px; }
+
+  /* Tables */
+  table { width:100%; border-collapse:collapse; margin-bottom:28px; font-size:12px; }
+  thead th { background:#f1f5f9; padding:9px 12px; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.7px; color:#64748b; font-weight:600; border-bottom:1px solid #e2e8f0; }
+  tbody td { padding:9px 12px; border-bottom:1px solid #f1f5f9; color:#334155; }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr:nth-child(even) { background:#f8fafc; }
+
+  /* Risk severity */
+  .sev { padding:2px 8px; border-radius:10px; font-size:10px; font-weight:700; }
+  .sev-high   { background:#fee2e2; color:#991b1b; }
+  .sev-medium { background:#fef9c3; color:#854d0e; }
+  .sev-low    { background:#dcfce7; color:#166534; }
+
+  /* Task status */
+  .ts { padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; }
+  .ts-complete     { background:#dcfce7; color:#166534; }
+  .ts-in_progress  { background:#dbeafe; color:#1e40af; }
+  .ts-at_risk      { background:#fee2e2; color:#991b1b; }
+  .ts-not_started  { background:#f1f5f9; color:#64748b; }
+
+  /* Media grid */
+  .media-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:28px; }
+  .media-thumb { border-radius:8px; overflow:hidden; border:1px solid #e2e8f0; }
+  .media-thumb img { width:100%; height:120px; object-fit:cover; }
+  .media-thumb-caption { padding:6px 8px; font-size:10px; color:#666; background:#f8fafc; }
+
+  /* Footer */
+  .report-footer { border-top:1px solid #e2e8f0; padding-top:16px; margin-top:32px; display:flex; justify-content:space-between; font-size:11px; color:#888; }
+
+  /* Budget summary bar */
+  .budget-summary { display:flex; gap:0; height:20px; border-radius:10px; overflow:hidden; margin:10px 0; }
+  .budget-spent-fill { background:#f59e0b; transition:width .5s; }
+  .budget-remain-fill { background:#3b82f6; opacity:.25; }
+
+  @media print {
+    .print-bar { display:none !important; }
+    body { background:white; }
+    .report { padding:20px; }
+    h2 { page-break-after:avoid; }
+    table { page-break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Print controls (hidden when printing) -->
+<div class="print-bar">
+  <span>🏗️ SmartBuild — Project Report</span>
+  <div style="display:flex;gap:10px;">
+    <a href="javascript:history.back()" class="back-btn">← Back</a>
+    <button class="print-btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+  </div>
+</div>
+
+<div class="report">
+
+  <!-- Report header -->
+  <div class="report-header">
+    <div>
+      <div class="company-name">🏗️ SmartBuild</div>
+      <div class="report-type">Project Progress Report</div>
+    </div>
+    <div class="report-meta">
+      <div>Generated: <strong>{{ generated_at }}</strong></div>
+      <div>Client: <strong>{{ project['client_name'] }}</strong></div>
+      <div>Report ID: <strong>RPT-{{ project['id'] }}-{{ generated_at[:7].replace(' ','') }}</strong></div>
+    </div>
+  </div>
+
+  <!-- Project title -->
+  <div class="project-title">
+    <h1>{{ project['name'] }}</h1>
+    <div class="meta">
+      <span class="meta-item">📍 {{ project['location'] }}</span>
+      <span class="meta-item">{{ project['category'] }}</span>
+      <span class="meta-item">{{ project['start_date'] }} → {{ project['planned_end'] }}</span>
+    </div>
+    <div>
+      <span class="status-badge status-{{ project['status'] }}">
+        {{ project['status'].replace('_',' ')|title }}
+      </span>
+    </div>
+    {% if project['description'] %}
+    <p style="margin-top:10px;font-size:13px;color:#555;line-height:1.7;">{{ project['description'] }}</p>
+    {% endif %}
+  </div>
+
+  <!-- KPI grid -->
+  <div class="kpi-grid">
+    <div class="kpi-box">
+      <div class="kpi-box-label">Contract Value</div>
+      <div class="kpi-box-val accent">{{ format_inr(project['budget']) }}</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-box-label">Expenditure</div>
+      <div class="kpi-box-val {% if project['spent']>project['budget'] %}danger{% else %}warn{% endif %}">
+        {{ format_inr(project['spent']) }}
+      </div>
+      <div class="kpi-sub">{{ "%.1f"|format(project['spent']/project['budget']*100 if project['budget'] else 0) }}% utilised</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-box-label">Completion</div>
+      <div class="kpi-box-val success">{{ project['progress'] }}%</div>
+    </div>
+    <div class="kpi-box">
+      <div class="kpi-box-label">Remaining Budget</div>
+      {% set rem = project['budget'] - project['spent'] %}
+      <div class="kpi-box-val {% if rem<0 %}danger{% else %}success{% endif %}">
+        {% if rem<0 %}-{% endif %}{{ format_inr(rem|abs) }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Budget bar -->
+  <div class="progress-section">
+    <div class="progress-label">
+      <span>Budget Utilisation</span>
+      <span>{{ "%.1f"|format(project['spent']/project['budget']*100 if project['budget'] else 0) }}%</span>
+    </div>
+    <div class="budget-summary">
+      {% set util_pct = (project['spent']/project['budget']*100) if project['budget'] else 0 %}
+      <div class="budget-spent-fill" style="width:{{ [util_pct,100]|min }}%;"></div>
+      <div class="budget-remain-fill" style="width:{{ [100-util_pct,0]|max }}%;"></div>
+    </div>
+    <div class="progress-label">
+      <span>Overall Completion</span>
+      <span>{{ project['progress'] }}%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill"
+           style="width:{{ project['progress'] }}%;
+                  background:{% if project['status']=='on_track' %}#22c55e{% elif project['status']=='at_risk' %}#f59e0b{% else %}#ef4444{% endif %}">
+      </div>
+    </div>
+  </div>
+
+  <!-- Work Packages -->
+  <h2>📋 Work Packages</h2>
+  <table>
+    <thead>
+      <tr><th>Work Package</th><th>Trade</th><th>Start</th><th>End</th><th>Progress</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td style="font-weight:500">{{ t['name'] }}</td>
+        <td>{{ t['trade'] }}</td>
+        <td>{{ t['start_date'] }}</td>
+        <td>{{ t['end_date'] }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="flex:1;height:5px;background:#e2e8f0;border-radius:3px;overflow:hidden;">
+              <div style="width:{{ t['progress'] }}%;height:100%;background:{% if t['status']=='complete' %}#22c55e{% elif t['status']=='at_risk' %}#ef4444{% else %}#3b82f6{% endif %};border-radius:3px;"></div>
+            </div>
+            <span>{{ t['progress'] }}%</span>
+          </div>
+        </td>
+        <td><span class="ts ts-{{ t['status'] }}">{{ t['status'].replace('_',' ')|title }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Expenses -->
+  <h2>💰 Expense Summary</h2>
+  <div style="margin-bottom:12px;font-size:13px;color:#555;">
+    Total Recorded Expenditure:
+    <strong style="color:#1a1a2e;font-size:15px;">₹{{ "{:,.0f}".format(exp_total) }}</strong>
+    ({{ format_inr(exp_total) }})
+  </div>
+  <table>
+    <thead>
+      <tr><th>Category</th><th>Description</th><th>Amount</th><th>Date</th><th>Vendor</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for e in expenses[:15] %}
+      <tr>
+        <td>{{ e['category'] }}</td>
+        <td>{{ e['description'] }}</td>
+        <td style="font-weight:600">₹{{ "{:,.0f}".format(e['amount']) }}</td>
+        <td>{{ e['expense_date'] }}</td>
+        <td>{{ e['vendor'] or '—' }}</td>
+        <td>{{ e['status'] }}</td>
+      </tr>
+      {% endfor %}
+      {% if expenses|length > 15 %}
+      <tr><td colspan="6" style="text-align:center;color:#888;font-style:italic;">
+        + {{ expenses|length - 15 }} more entries not shown
+      </td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+
+  <!-- Risks -->
+  {% if risks %}
+  <h2>⚠️ Risk Register</h2>
+  <table>
+    <thead>
+      <tr><th>Risk</th><th>Severity</th><th>Probability</th><th>Impact</th><th>Mitigation</th></tr>
+    </thead>
+    <tbody>
+      {% for r in risks %}
+      <tr>
+        <td style="font-weight:500">{{ r['title'] }}</td>
+        <td><span class="sev sev-{{ r['severity'] }}">{{ r['severity'].upper() }}</span></td>
+        <td>{{ r['probability'] }}%</td>
+        <td>{{ r['impact'] }}%</td>
+        <td style="color:#555">{{ r['mitigation'] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <!-- Site Media -->
+  {% if media %}
+  <h2>📷 Site Progress Photos</h2>
+  <div class="media-grid">
+    {% for m in media %}
+    {% if m['media_type'] == 'image' %}
+    <div class="media-thumb">
+      <img src="/uploads/{{ m['filename'] }}" alt="{{ m['caption'] or 'Site photo' }}">
+      <div class="media-thumb-caption">
+        {{ m['caption'] or 'Site update' }}
+        {% if m['location_tag'] %} · 📍 {{ m['location_tag'] }}{% endif %}
+        <br>{{ m['uploader'] }} · {{ m['created_at'][:10] }}
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Footer -->
+  <div class="report-footer">
+    <span>SmartBuild — AI-Driven Smart Construction Intelligence Platform</span>
+    <span>Confidential · For authorised recipients only · {{ generated_at }}</span>
+  </div>
+
+</div>
+</body>
+</html>

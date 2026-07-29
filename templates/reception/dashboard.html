@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Reception Dashboard — SmartBuild{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% set active = 'dashboard' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Reception Dashboard</div>
+        <div class="topbar-sub">Manage public gallery, brochures and website content</div>
+      </div>
+      <div class="topbar-right">
+        <a href="/admin/gallery"    class="btn btn-blue btn-sm">+ Add to Gallery</a>
+        <a href="/admin/brochures"  class="btn btn-ghost btn-sm">📄 Upload PDF</a>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+
+      <!-- Quick stats -->
+      <div class="grid-4 mb-20">
+        <div class="kpi-card">
+          <div class="kpi-label">Gallery Items</div>
+          <div class="kpi-value text-accent">{{ gallery_count }}</div>
+          <div class="kpi-sub">Published publicly</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Photos</div>
+          <div class="kpi-value" style="color:var(--green)">{{ photo_count }}</div>
+          <div class="kpi-sub">Images uploaded</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">YouTube Videos</div>
+          <div class="kpi-value" style="color:var(--red)">{{ video_count }}</div>
+          <div class="kpi-sub">Video links</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Brochures</div>
+          <div class="kpi-value" style="color:var(--purple)">{{ brochure_count }}</div>
+          <div class="kpi-sub">PDF downloads</div>
+        </div>
+      </div>
+
+      <!-- ── ENQUIRIES HUB ── -->
+      <div class="card mb-20" style="padding: 24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h2 class="font-heading" style="font-size:18px; margin-bottom:4px; display:flex; align-items:center; gap:8px;">
+              📞 Customer Callback Enquiries
+            </h2>
+            <p style="font-size:12px; color:var(--text3);">Incoming prospective client callback requests from the public site contact form.</p>
+          </div>
+          <span style="background:rgba(59,130,246,0.12); color:var(--accent); font-size:12px; padding:6px 12px; border-radius:20px; font-weight:600;">
+            Total Enquiries: {{ enquiries|length }}
+          </span>
+        </div>
+
+        {% if enquiries %}
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; min-width:800px; text-align:left;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border); font-size:11px; text-transform:uppercase; letter-spacing:0.7px; color:var(--text3);">
+                <th style="padding:12px 10px; font-weight:600;">Prospective Client</th>
+                <th style="padding:12px 10px; font-weight:600;">Date Submitted</th>
+                <th style="padding:12px 10px; font-weight:600;">Project Details / Request</th>
+                <th style="padding:12px 10px; font-weight:600; width:130px;">Status</th>
+                <th style="padding:12px 10px; font-weight:600; width:220px;">Staff Notes</th>
+                <th style="padding:12px 10px; font-weight:600; text-align:right; width:180px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for eq in enquiries %}
+              <tr style="border-bottom:1px solid var(--border); font-size:13px; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.01)'" onmouseout="this.style.background='none'">
+                
+                <!-- Client Details -->
+                <td style="padding:16px 10px;">
+                  <div style="font-weight:600; color:var(--text); font-size:14px; margin-bottom:4px;">{{ eq['name'] }}</div>
+                  <div style="display:flex; flex-direction:column; gap:2px; font-size:11.5px; color:var(--text3);">
+                    <span>📞 {{ eq['phone'] }}</span>
+                    {% if eq['email'] %}<span>✉️ {{ eq['email'] }}</span>{% endif %}
+                  </div>
+                </td>
+
+                <!-- Submission Date -->
+                <td style="padding:16px 10px; color:var(--text2); font-size:12px; white-space:nowrap;">
+                  {{ eq['created_at'][:16] }}
+                </td>
+
+                <!-- Message/Details -->
+                <td style="padding:16px 10px; color:var(--text2); max-width:280px; line-height:1.5; font-size:12.5px;">
+                  {% if eq['message'] %}
+                    {{ eq['message'] }}
+                  {% else %}
+                    <span style="font-style:italic; color:var(--text3);">No message provided.</span>
+                  {% endif %}
+                </td>
+
+                <!-- Status Badge -->
+                <td style="padding:16px 10px; vertical-align:middle;">
+                  {% if eq['status'] == 'pending' %}
+                    <span class="pill pill-at_risk" style="padding:4px 8px; font-size:10px; letter-spacing:0.3px; text-transform:uppercase;">Pending Callback</span>
+                  {% elif eq['status'] == 'called_back' %}
+                    <span class="pill pill-on_track" style="padding:4px 8px; font-size:10px; letter-spacing:0.3px; text-transform:uppercase;">Callback Completed</span>
+                  {% else %}
+                    <span class="pill pill-critical" style="padding:4px 8px; font-size:10px; letter-spacing:0.3px; text-transform:uppercase;">No Response</span>
+                  {% endif %}
+                </td>
+
+                <!-- Staff Notes Input -->
+                <td style="padding:16px 10px; vertical-align:middle;">
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="text" id="notes-{{ eq['id'] }}" value="{{ eq['notes'] or '' }}" placeholder="Add callback notes..." style="width:100%; padding:6px 10px; background:var(--bg3); border:1px solid var(--border); border-radius:6px; color:var(--text); font-size:12px; outline:none; transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+                    <button onclick="saveNotes({{ eq['id'] }}, '{{ eq['status'] }}')" style="background:var(--border); border:none; color:var(--text); border-radius:6px; padding:6px 10px; font-size:11px; cursor:pointer; font-weight:600;" onmouseover="this.style.background='var(--border2)'" onmouseout="this.style.background='var(--border)'">Save</button>
+                  </div>
+                </td>
+
+                <!-- Actions -->
+                <td style="padding:16px 10px; text-align:right; vertical-align:middle; white-space:nowrap;">
+                  <button onclick="updateEnquiryStatus({{ eq['id'] }}, 'called_back', document.getElementById('notes-{{ eq['id'] }}').value)" class="btn btn-sm btn-green" style="padding:5px 10px; font-size:11.5px; font-weight:600; margin-right:4px;">✓ Called</button>
+                  <button onclick="updateEnquiryStatus({{ eq['id'] }}, 'no_response', document.getElementById('notes-{{ eq['id'] }}').value)" class="btn btn-sm btn-ghost" style="padding:5px 10px; font-size:11.5px; font-weight:600; color:var(--red); border-color:rgba(239,68,68,0.2);" onmouseover="this.style.background='rgba(239,68,68,0.1)'" onmouseout="this.style.background='none'">✕ No Ans</button>
+                </td>
+
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div style="text-align:center; padding:40px 20px; color:var(--text3);">
+          <div style="font-size:36px; margin-bottom:12px;">📞</div>
+          <div style="font-size:15px; font-weight:500; color:var(--text2); margin-bottom:6px;">No enquiries received yet</div>
+          <p style="font-size:12.5px; color:var(--text3);">Inquiries submitted on the public contact form will automatically stream here in real-time.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <script>
+      async function updateEnquiryStatus(id, status, notes = '') {
+        try {
+          const res = await fetch(`/api/reception/enquiry/${id}/update-status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: status, notes: notes })
+          });
+          const data = await res.json();
+          if (data.success) {
+            location.reload();
+          } else {
+            alert("Failed to update status.");
+          }
+        } catch (err) {
+          console.error(err);
+          alert("Error connecting to server.");
+        }
+      }
+
+      function saveNotes(id, currentStatus) {
+        const notesVal = document.getElementById('notes-' + id).value;
+        updateEnquiryStatus(id, currentStatus, notesVal);
+      }
+      </script>
+
+      <!-- Quick action cards — all use proper href with target="_blank" for public pages -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+                  gap:14px;margin-bottom:24px;">
+
+        <a href="/admin/gallery"
+           style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+                  padding:18px;text-decoration:none;display:block;transition:border-color .15s;"
+           onmouseover="this.style.borderColor='var(--border2)'"
+           onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:24px;margin-bottom:8px;">📷</div>
+          <div class="font-heading" style="font-size:14px;margin-bottom:4px;color:var(--text);">Upload Photo</div>
+          <div style="font-size:12px;color:var(--text2);">Add project photos to the gallery</div>
+        </a>
+
+        <a href="/admin/gallery"
+           style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+                  padding:18px;text-decoration:none;display:block;transition:border-color .15s;"
+           onmouseover="this.style.borderColor='var(--border2)'"
+           onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:24px;margin-bottom:8px;">▶️</div>
+          <div class="font-heading" style="font-size:14px;margin-bottom:4px;color:var(--text);">Add YouTube Video</div>
+          <div style="font-size:12px;color:var(--text2);">Link a YouTube video to the gallery</div>
+        </a>
+
+        <a href="/admin/brochures"
+           style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+                  padding:18px;text-decoration:none;display:block;transition:border-color .15s;"
+           onmouseover="this.style.borderColor='var(--border2)'"
+           onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:24px;margin-bottom:8px;">📄</div>
+          <div class="font-heading" style="font-size:14px;margin-bottom:4px;color:var(--text);">Upload Brochure PDF</div>
+          <div style="font-size:12px;color:var(--text2);">Pricing, services, company profile PDFs</div>
+        </a>
+
+        <!-- Public view links open in NEW TAB — keeps receptionist logged in -->
+        <a href="/gallery" target="_blank" rel="noopener"
+           style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+                  padding:18px;text-decoration:none;display:block;transition:border-color .15s;"
+           onmouseover="this.style.borderColor='var(--border2)'"
+           onmouseout="this.style.borderColor='var(--border)'">
+          <div style="font-size:24px;margin-bottom:8px;">👁️</div>
+          <div class="font-heading" style="font-size:14px;margin-bottom:4px;color:var(--text);">View Public Gallery ↗</div>
+          <div style="font-size:12px;color:var(--text2);">See what visitors see on website</div>
+        </a>
+
+      </div>
+
+      <!-- Recent gallery items -->
+      {% if recent_items %}
+      <div class="font-heading" style="font-size:15px;margin-bottom:14px;">Recently Added to Gallery</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;">
+        {% for item in recent_items %}
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+          {% if item['youtube_url'] %}
+            {% set yt_id = item['youtube_url'].split('v=')[-1].split('&')[0] if 'v=' in item['youtube_url'] else item['youtube_url'].split('/')[-1] %}
+            <img src="https://img.youtube.com/vi/{{ yt_id }}/mqdefault.jpg"
+                 style="width:100%;height:100px;object-fit:cover;">
+          {% elif item['filename'] %}
+            <img src="/uploads/{{ item['filename'] }}"
+                 style="width:100%;height:100px;object-fit:cover;">
+          {% else %}
+            <div style="height:100px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:24px;">🏗️</div>
+          {% endif %}
+          <div style="padding:8px 10px;">
+            <div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item['title'] }}</div>
+            <div style="font-size:10px;color:var(--text3);">{{ item['created_at'][:10] }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:48px;background:var(--bg2);
+                  border:1px solid var(--border);border-radius:12px;">
+        <div style="font-size:36px;margin-bottom:12px;">📷</div>
+        <div style="font-size:15px;font-weight:500;color:var(--text2);margin-bottom:8px;">Gallery is empty</div>
+        <p style="font-size:13px;color:var(--text3);margin-bottom:16px;">
+          Upload photos or add YouTube links to showcase your company's work.
+        </p>
+        <a href="/admin/gallery" class="btn btn-blue btn-sm">Go to Gallery Manager →</a>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}

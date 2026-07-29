@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SmartBuild Admin
+{% block scripts %}
+<script>
+Chart.defaults.color       = '#8892a4';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = 'Inter, sans-serif';
+Chart.defaults.font.size   = 11;
+
+async function loadMiniCharts() {
+  const res  = await fetch('/api/charts/portfolio');
+  const data = await res.json();
+
+  new Chart(document.getElementById('mini-budget'), {
+    type: 'bar',
+    data: {
+      labels: data.budget_vs_spent.labels.map(l => l.length>14?l.slice(0,12)+'…':l),
+      datasets:[
+        { label:'Budget', data:data.budget_vs_spent.budget, backgroundColor:'rgba(59,130,246,0.7)', borderRadius:4, borderSkipped:false },
+        { label:'Spent',  data:data.budget_vs_spent.spent,  backgroundColor:'rgba(245,158,11,0.7)',  borderRadius:4, borderSkipped:false }
+      ]
+    },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ display:false } }, y:{ grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback:v=>'₹'+v+'L' } } }
+    }
+  });
+
+  new Chart(document.getElementById('mini-progress'), {
+    type: 'bar',
+    data: {
+      labels: data.progress.labels.map(l => l.length>14?l.slice(0,12)+'…':l),
+      datasets:[{ label:'%', data:data.progress.values,
+        backgroundColor: data.progress.values.map(v=>v>=70?'rgba(34,197,94,0.75)':v>=40?'rgba(59,130,246,0.75)':'rgba(245,158,11,0.75)'),
+        borderRadius:4, borderSkipped:false }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ display:false } }, y:{ max:100, grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback:v=>v+'%' } } }
+    }
+  });
+}
+document.addEventListener('DOMContentLoaded', loadMiniCharts);
+</script>
+{% endblock %}
+{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% set active = 'dashboard' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Portfolio Overview</div>
+        <div class="topbar-sub">Admin ERP · All Projects</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-project')">
+          + New Project
+        </button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- KPI row -->
+      <div class="grid-4 mb-20">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Budget</div>
+          <div class="kpi-value text-accent">
+            {{ format_inr(total_budget) }}
+          </div>
+          <div class="kpi-sub">{{ projects|length }} active projects</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Total Spent</div>
+          <div class="kpi-value {% if total_spent > total_budget %}delta-down{% else %}delta-warn{% endif %}">
+            {{ format_inr(total_spent) }}
+          </div>
+          <div class="kpi-sub">
+            {{ "%.1f"|format(total_spent / total_budget * 100) if total_budget else 0 }}% utilised
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Avg Completion</div>
+          <div class="kpi-value" style="color:var(--green)">
+            {% if projects %}
+              {{ "%.0f"|format(projects|sum(attribute='progress') / projects|length) }}%
+            {% else %}0%{% endif %}
+          </div>
+          <div class="kpi-sub">Portfolio average</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">Active Clients</div>
+          <div class="kpi-value" style="color:var(--purple)">{{ clients|length }}</div>
+          <div class="kpi-sub">Registered accounts</div>
+        </div>
+      </div>
+
+      <!-- Status summary pills -->
+      <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+        {% set on_track = projects|selectattr('status','eq','on_track')|list|length %}
+        {% set at_risk  = projects|selectattr('status','eq','at_risk') |list|length %}
+        {% set delayed  = projects|selectattr('status','eq','delayed') |list|length %}
+        <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:10px;padding:10px 18px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:22px;font-weight:700;color:var(--green)">{{ on_track }}</div>
+          <div style="font-size:11px;color:var(--text3)">On Track</div>
+        </div>
+        <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:10px 18px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:22px;font-weight:700;color:var(--orange)">{{ at_risk }}</div>
+          <div style="font-size:11px;color:var(--text3)">At Risk</div>
+        </div>
+        <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:10px;padding:10px 18px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:22px;font-weight:700;color:var(--red)">{{ delayed }}</div>
+          <div style="font-size:11px;color:var(--text3)">Delayed</div>
+        </div>
+        <div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:10px;padding:10px 18px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:22px;font-weight:700;color:var(--accent)">{{ projects|length }}</div>
+          <div style="font-size:11px;color:var(--text3)">Total</div>
+        </div>
+      </div>
+
+      <!-- Projects table -->
+      <div class="card mb-20">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div class="font-heading" style="font-size:14px;">Active Projects</div>
+          <a href="/admin/projects" class="btn btn-ghost btn-sm">View All →</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Client</th>
+                <th>Category</th>
+                <th>Budget</th>
+                <th>Spent</th>
+                <th>Progress</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in projects %}
+              {% set over = p['spent'] > p['budget'] %}
+              <tr style="cursor:pointer" onclick="location.href='/admin/project/{{ p['id'] }}'">
+                <td style="font-weight:500">{{ p['name'] }}</td>
+                <td style="color:var(--text2)">{{ p['client_name'] }}</td>
+                <td>
+                  <span style="background:rgba(99,102,241,0.1);color:#a5b4fc;
+                                padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;">
+                    {{ p['category'] }}
+                  </span>
+                </td>
+                <td>{{ format_inr(p['budget']) }}</td>
+                <td class="{{ 'delta-down' if over else '' }}" style="font-weight:{% if over %}600{% else %}400{% endif %}">
+                  {{ format_inr(p['spent']) }}
+                </td>
+                <td style="min-width:130px;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div class="progress-track" style="flex:1;">
+                      <div class="progress-fill" data-w="{{ p['progress'] }}"
+                           style="background:{% if p['status']=='on_track' %}var(--green)
+                                             {% elif p['status']=='at_risk' %}var(--orange)
+                                             {% else %}var(--red){% endif %};width:0%">
+                      </div>
+                    </div>
+                    <span style="font-size:11px;color:var(--text2);min-width:26px;">
+                      {{ p['progress'] }}%
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span class="pill pill-{{ p['status'] }}">
+                    {{ p['status'].replace('_',' ')|title }}
+                  </span>
+                </td>
+                <td>
+                  <a href="/admin/project/{{ p['id'] }}"
+                     class="btn btn-ghost btn-sm"
+                     onclick="event.stopPropagation()">View</a>
+                </td>
+              </tr>
+              {% endfor %}
+              {% if not projects %}
+              <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text3);">
+                No projects yet. Click <strong>New Project</strong> to add one.
+              </td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+
+      <!-- Mini sparkline row -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div class="font-heading" style="font-size:13px;">Budget vs Spent (₹L)</div>
+            <a href="/admin/analytics" style="font-size:11px;color:var(--accent);text-decoration:none;">Full Report →</a>
+          </div>
+          <div style="position:relative;height:140px;"><canvas id="mini-budget"></canvas></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div class="font-heading" style="font-size:13px;">Completion Progress</div>
+            <a href="/admin/analytics" style="font-size:11px;color:var(--accent);text-decoration:none;">Details →</a>
+          </div>
+          <div style="position:relative;height:140px;"><canvas id="mini-progress"></canvas></div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+<!-- ── ADD PROJECT MODAL ── -->
+<div class="modal-overlay" id="modal-add-project">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add New Project</div>
+      <button class="modal-close" onclick="closeModal('modal-add-project')">×</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Project Name *</label>
+      <input id="p-name" class="form-input" placeholder="e.g. Whitefield Tower Phase 1">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Client *</label>
+      <select id="p-client" class="form-select">
+        {% for c in clients %}
+        <option value="{{ c['id'] }}">{{ c['name'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Total Sqft *</label>
+        <input id="p-sqft" class="form-input" type="number" placeholder="e.g. 5000" oninput="predictBudget()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Number of Floors *</label>
+        <input id="p-floors" class="form-input" type="number" value="1" placeholder="e.g. 1" oninput="predictBudget()">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Quality Standard *</label>
+        <select id="p-quality" class="form-select" onchange="predictBudget()">
+          <option value="Basic">Basic (₹1,500/sqft)</option>
+          <option value="Standard" selected>Standard (₹2,000/sqft)</option>
+          <option value="Premium">Premium (₹3,000/sqft)</option>
+          <option value="Luxury">Luxury (₹4,500/sqft)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select id="p-category" class="form-select" onchange="predictBudget()">
+          <option>Commercial</option>
+          <option selected>Residential</option>
+          <option>Infrastructure</option>
+          <option>Industrial</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Location *</label>
+        <input id="p-location" class="form-input" placeholder="e.g. Bengaluru" oninput="predictBudget()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Budget (₹) *</label>
+        <div style="position:relative; display:flex; align-items:center;">
+          <input id="p-budget" class="form-input" type="number" placeholder="10000000" style="width:100%;">
+          <span id="ai-predict-badge" style="position:absolute; right:10px; background:rgba(34,197,94,0.2); color:var(--green); font-size:10px; padding:2px 6px; border-radius:4px; font-weight:600; display:none; pointer-events:none;">✨ AI Estimated</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start Date *</label>
+        <input id="p-start" type="date" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">End Date *</label>
+        <input id="p-end" type="date" class="form-input">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea id="p-desc" class="form-textarea" placeholder="Brief project overview..."></textarea>
+    </div>
+
+    <button class="btn btn-blue" style="width:100%;justify-content:center;"
+            onclick="submitProject()">
+      Create Project
+    </button>
+  </div>
+</div>
+{% endblock %}

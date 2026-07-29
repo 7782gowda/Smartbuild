@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Free Cost Estimator — SmartBuild{% endblock %}
+{% block body %}
+<nav class="nav">
+  <a href="/" class="nav-logo">🏗️ Smart<span class="accent">Build</span></a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/services">Services</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/brochures">Brochures</a>
+    <a href="/estimate">Free Estimate</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/login" class="btn-nav-primary">Login →</a>
+  </div>
+</nav>
+
+<section style="padding:100px 5% 60px;">
+  <div style="text-align:center;max-width:560px;margin:0 auto 48px;">
+    <div style="display:inline-flex;align-items:center;gap:8px;background:rgba(59,130,246,0.1);
+                border:1px solid rgba(59,130,246,0.25);border-radius:20px;padding:6px 16px;
+                font-size:12px;color:var(--accent);font-weight:600;margin-bottom:20px;">
+      🤖 AI-Powered · Instant · Free
+    </div>
+    <h1 class="section-title">Get a Free Construction Cost Estimate</h1>
+    <p class="section-sub" style="margin:0 auto;">
+      Enter your project details and our AI engine will calculate an estimated cost
+      breakdown, per sq.ft rate, and timeline — in seconds. No registration required.
+    </p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:960px;margin:0 auto;align-items:start;">
+
+    <!-- Input form -->
+    <div class="card">
+      <div style="font-family:var(--font2);font-size:16px;font-weight:600;margin-bottom:20px;">
+        Your Project Details
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Your Name</label>
+        <input id="pub-name" class="form-input" placeholder="e.g. Rajesh Kumar">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Total Floor Area (sq.ft) *</label>
+        <input id="c-area" class="form-input" type="number" value="2000"
+               placeholder="e.g. 2000 sq.ft for a typical 3BHK">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Project Type *</label>
+          <select id="c-category" class="form-select">
+            <option value="Residential">Residential (Home)</option>
+            <option value="Commercial">Commercial (Shop/Office)</option>
+            <option value="Industrial">Industrial (Factory/Warehouse)</option>
+            <option value="Infrastructure">Infrastructure (Road/Bridge)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location *</label>
+          <select id="c-location" class="form-select">
+            <option>Bengaluru</option>
+            <option>Mysuru</option>
+            <option>Tumakuru</option>
+            <option>Chennai</option>
+            <option>Hyderabad</option>
+            <option>Pune</option>
+            <option>Mumbai</option>
+            <option>Delhi</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Number of Floors</label>
+          <input id="c-floors" class="form-input" type="number" value="1" min="1" max="50">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quality Standard</label>
+          <select id="c-quality" class="form-select">
+            <option value="Standard">Standard</option>
+            <option value="Premium">Premium</option>
+            <option value="Luxury">Luxury</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Quality guide -->
+      <div style="background:var(--bg3);border-radius:8px;padding:10px 12px;
+                  font-size:11px;color:var(--text2);margin-bottom:16px;line-height:1.7;">
+        <strong style="color:var(--text);">Standard</strong> — Basic finishes, standard materials (₹2,000–2,500/sqft)<br>
+        <strong style="color:var(--text);">Premium</strong> — Better tiles, branded fittings (+40%)<br>
+        <strong style="color:var(--text);">Luxury</strong> — High-end marble, modular kitchen, smart home (+80%)
+      </div>
+
+      <button id="btn-estimate" class="btn btn-blue"
+              style="width:100%;justify-content:center;font-size:15px;padding:12px;"
+              onclick="runCostEstimate()">
+        🤖 Calculate My Estimate
+      </button>
+
+      <p style="text-align:center;font-size:11px;color:var(--text3);margin-top:10px;">
+        This is an AI estimate. Contact us for an exact quote.
+      </p>
+    </div>
+
+    <!-- Result panel -->
+    <div>
+      <div id="cost-result" style="display:none;">
+        <div style="background:var(--bg2);border:1px solid var(--border2);
+                    border-radius:14px;padding:24px;margin-bottom:16px;">
+          <div style="font-family:var(--font2);font-size:15px;font-weight:600;
+                      margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+            🎯 Your Cost Estimate
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;">
+            <div style="background:var(--bg3);border-radius:10px;padding:14px;text-align:center;">
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;
+                          letter-spacing:.7px;margin-bottom:6px;">Estimated Total</div>
+              <div id="r-total" style="font-family:var(--font2);font-size:24px;
+                                       font-weight:700;color:var(--accent);"></div>
+            </div>
+            <div style="background:var(--bg3);border-radius:10px;padding:14px;text-align:center;">
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;
+                          letter-spacing:.7px;margin-bottom:6px;">Per Sq.Ft Rate</div>
+              <div id="r-sqft" style="font-family:var(--font2);font-size:24px;
+                                      font-weight:700;color:var(--green);"></div>
+            </div>
+            <div style="background:var(--bg3);border-radius:10px;padding:14px;text-align:center;">
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;
+                          letter-spacing:.7px;margin-bottom:6px;">Range</div>
+              <div id="r-range" style="font-family:var(--font2);font-size:13px;
+                                       font-weight:600;color:var(--text);"></div>
+            </div>
+            <div style="background:var(--bg3);border-radius:10px;padding:14px;text-align:center;">
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;
+                          letter-spacing:.7px;margin-bottom:6px;">AI Confidence</div>
+              <div id="r-conf" style="font-family:var(--font2);font-size:24px;
+                                      font-weight:700;color:var(--orange);"></div>
+            </div>
+          </div>
+
+          <!-- Cost breakdown bars -->
+          <div style="font-family:var(--font2);font-size:13px;font-weight:600;
+                      margin-bottom:10px;">Cost Breakdown</div>
+          <div class="bar-rows" id="cost-bars"></div>
+        </div>
+
+        <!-- CTA -->
+        <div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);
+                    border-radius:12px;padding:18px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:14px;font-weight:600;margin-bottom:8px;">
+            Want an exact quote from our team?
+          </div>
+          <p style="font-size:13px;color:var(--text2);margin-bottom:14px;">
+            Our project managers will visit your site and give you a detailed breakdown.
+          </p>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <a href="/contact" class="btn btn-blue btn-sm">Contact Us →</a>
+            <a href="/login"   class="btn btn-ghost btn-sm">Client Login</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Before estimate placeholder -->
+      <div id="estimate-placeholder">
+        <div style="background:var(--bg2);border:1px solid var(--border);
+                    border-radius:14px;padding:40px;text-align:center;">
+          <div style="font-size:48px;margin-bottom:16px;">🏗️</div>
+          <div style="font-family:var(--font2);font-size:16px;font-weight:600;
+                      margin-bottom:8px;color:var(--text2);">
+            Your estimate will appear here
+          </div>
+          <p style="font-size:13px;color:var(--text3);">
+            Fill in your project details on the left and click Calculate.
+          </p>
+        </div>
+
+        <!-- Sample projects for context -->
+        <div style="margin-top:16px;">
+          <div style="font-size:12px;color:var(--text3);margin-bottom:10px;text-align:center;">
+            Sample cost ranges (Bengaluru, Standard quality):
+          </div>
+          {% for size, typ, est in [
+            ('600 sqft', '1BHK Home', '₹12–15L'),
+            ('1200 sqft', '2BHK Home', '₹26–32L'),
+            ('2400 sqft', '3BHK Villa', '₹52–62L'),
+            ('5000 sqft', 'Commercial Space', '₹1.5–2Cr'),
+          ] %}
+          <div style="display:flex;justify-content:space-between;align-items:center;
+                      padding:8px 12px;background:var(--bg2);border:1px solid var(--border);
+                      border-radius:8px;margin-bottom:6px;font-size:12px;">
+            <span style="color:var(--text2);">{{ size }} · {{ typ }}</span>
+            <strong style="color:var(--accent);">{{ est }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">🏗️ SmartBuild</div>
+      <p class="footer-desc">
+        Premium Construction Engineering Company.<br>
+        Constructing custom homes, villas, and commercial spaces.<br>
+        Powered by AI-driven project intelligence.
+      </p>
+    </div>
+    <div>
+      <div class="footer-heading">Platform</div>
+      <ul class="footer-links">
+        <li><a href="/services">Services</a></li>
+        <li><a href="/login">Admin Login</a></li>
+        <li><a href="/login">Client Portal</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Company</div>
+      <ul class="footer-links">
+        <li><a href="/about">About Us</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Tech Stack</div>
+      <ul class="footer-links">
+        <li><a href="#">Flask · Python</a></li>
+        <li><a href="#">SQLite / PostgreSQL</a></li>
+        <li><a href="#">Scikit-learn · NumPy</a></li>
+        <li><a href="#">Chart.js · JS</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025–26 SmartBuild. All rights reserved.</span>
+    <span>Sleek · Secure · Intelligent</span>
+  </div>
+</footer>
+
+{% block scripts %}
+<script>
+function formatINR(n) {
+  n = Math.round(n);
+  if (n >= 10000000) return '₹' + (n/10000000).toFixed(2) + ' Cr';
+  if (n >= 100000)   return '₹' + (n/100000).toFixed(2) + ' L';
+  return '₹' + n.toLocaleString('en-IN');
+}
+
+async function runCostEstimate() {
+  const btn = document.getElementById('btn-estimate');
+  btn.disabled = true; btn.textContent = '🤖 Calculating…';
+
+  const payload = {
+    area_sqft: parseFloat(document.getElementById('c-area').value) || 2000,
+    category:  document.getElementById('c-category').value,
+    location:  document.getElementById('c-location').value,
+    floors:    parseInt(document.getElementById('c-floors').value) || 1,
+    quality:   document.getElementById('c-quality').value,
+  };
+
+  try {
+    const res  = await fetch('/api/ai/cost-estimate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    document.getElementById('estimate-placeholder').style.display = 'none';
+    document.getElementById('cost-result').style.display = 'block';
+    document.getElementById('r-total').textContent = formatINR(data.estimated);
+    document.getElementById('r-sqft').textContent  = '₹' + data.per_sqft + '/sqft';
+    document.getElementById('r-range').textContent =
+      formatINR(data.lower) + ' – ' + formatINR(data.upper);
+    document.getElementById('r-conf').textContent = data.confidence + '%';
+
+    const colours = ['#3b82f6','#6366f1','#14b8a6','#f59e0b','#ef4444','#a855f7'];
+    const bars = document.getElementById('cost-bars');
+    bars.innerHTML = '';
+    Object.entries(data.breakdown).forEach(([k,v],i) => {
+      const pct = Math.round(v / data.estimated * 100);
+      bars.insertAdjacentHTML('beforeend', `
+        <div class="bar-row" style="margin-bottom:8px;">
+          <div class="bar-lbl-row" style="display:flex;justify-content:space-between;
+               font-size:11px;color:var(--text2);margin-bottom:3px;">
+            <span>${k}</span>
+            <span>${formatINR(v)} (${pct}%)</span>
+          </div>
+          <div class="bar-track-sm" style="height:7px;background:var(--bg4);border-radius:3px;overflow:hidden;">
+            <div style="width:${pct}%;height:100%;background:${colours[i%colours.length]};border-radius:3px;"></div>
+          </div>
+        </div>`);
+    });
+  } catch(e) {
+    alert('Estimation failed. Please try again.');
+  }
+
+  btn.disabled = false; btn.textContent = '🤖 Recalculate';
+}
+</script>
+{% endblock %}
+{% endblock %}

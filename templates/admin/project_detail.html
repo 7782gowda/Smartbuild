@@ -1,0 +1,927 @@
+{% extends "base.html" %}
+{% block title %}{{ project['name'] }} — SmartBuild{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% set active = 'projects' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">{{ project['name'] }}</div>
+        <div class="topbar-sub">{{ project['location'] }} · {{ project['category'] }}</div>
+      </div>
+      <div class="topbar-right">
+        <span class="pill pill-{{ project['status'] }}">
+          {{ project['status'].replace('_',' ')|title }}
+        </span>
+        <a href="/admin/project/{{ project['id'] }}/report" target="_blank" class="btn btn-ghost btn-sm">🖨️ Print Report</a>
+        <button class="btn btn-danger btn-sm" onclick="deleteProject({{ project['id'] }}, '{{ project['name']|replace("'", "\\'") }}')">🗑️ Delete Project</button>
+        <a href="/admin/projects" class="btn btn-ghost btn-sm">← Projects</a>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- KPI row -->
+      <div class="grid-4 mb-20">
+        <div class="kpi-card">
+          <div class="kpi-label">Contract Budget</div>
+          <div class="kpi-value text-accent">
+            {{ project['formatted_budget'] }}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Spent</div>
+          <div class="kpi-value {% if project['total_spent']>project['budget'] %}delta-down{% else %}delta-warn{% endif %}">
+            {{ project['formatted_spent'] }}
+          </div>
+          <div class="kpi-sub">
+            {{ "%.1f"|format(project['total_spent']/project['budget']*100 if project['budget'] else 0) }}% of budget
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Completion</div>
+          <div class="kpi-value" style="color:var(--green)">{{ project['progress'] }}%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Target Date</div>
+          <div class="kpi-value" style="font-size:15px;">{{ project['planned_end'] }}</div>
+          <div class="kpi-sub">Started {{ project['start_date'] }}</div>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="card mb-20">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <p style="font-size:13px;color:var(--text2);">
+            {{ project['description'] or 'No description.' }}
+          </p>
+          <div style="margin-left:24px;flex-shrink:0;">
+            <div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Overall Progress</div>
+            <div class="progress-track" style="width:160px;height:8px;">
+              <div class="progress-fill" data-w="{{ project['progress'] }}"
+                   style="background:{% if project['status']=='on_track' %}var(--green)
+                                     {% elif project['status']=='at_risk' %}var(--orange)
+                                     {% else %}var(--red){% endif %};width:0%">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; gap:16px; margin-top:12px; font-size:12px; color:var(--text3); border-top:1px solid rgba(255,255,255,0.06); padding-top:12px; flex-wrap:wrap;">
+          <span>📐 Size: <strong style="color:var(--text2);">{{ project['sqft'] or 0 }} sqft</strong></span>
+          <span>🏢 Floors: <strong style="color:var(--text2);">{{ project['floors'] or 1 }}</strong></span>
+          <span>⭐ Standard: <strong style="color:var(--text2);">{{ project['quality_standard'] or 'Standard' }}</strong></span>
+        </div>
+      </div>
+
+      <!-- PREMIUM AI INSIGHTS & FORECASTING GRID -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+        
+        <!-- Timeline Prediction Card -->
+        <div class="card" style="border: 1px solid var(--accent); background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:18px;">🤖</span>
+              <span style="font-family:var(--font2);font-weight:600;font-size:14px;color:var(--text);">AI Timeline & Completion Forecast</span>
+            </div>
+            <span id="admin-pred-status-badge" class="pill">Calculating...</span>
+          </div>
+          
+          <div id="admin-pred-loader" style="text-align:center;padding:15px;color:var(--text3);font-size:12px;">
+            <div class="spinner"></div> Calculating dynamic forecast...
+          </div>
+          
+          <div id="admin-pred-content" style="display:none;">
+            <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin-bottom:12px;">
+              <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+                <div style="font-size:10px;color:var(--text3);margin-bottom:2px;">EST. END DATE</div>
+                <div style="font-family:var(--font2);font-size:15px;font-weight:700;color:var(--accent);" id="admin-pred-est-date">-</div>
+                <div style="font-size:10px;color:var(--text3);margin-top:2px;" id="admin-pred-was-date">was -</div>
+              </div>
+              
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+                  <div style="font-size:10px;color:var(--text3);">Projected Delay</div>
+                  <div style="font-family:var(--font2);font-size:14px;font-weight:700;" id="admin-pred-delay-days">-</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+                  <div style="font-size:10px;color:var(--text3);">Days Left</div>
+                  <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--green);" id="admin-pred-days-left">-</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Open-Meteo weather delay alert -->
+            <div id="admin-pred-weather-alert" style="background:rgba(59,130,246,0.06);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px;font-size:11px;color:var(--text2);line-height:1.4;display:none;">
+              🌧️ Open-Meteo rain delay forecast alert.
+            </div>
+          </div>
+        </div>
+        
+        <!-- Cost & Material Forecast Card -->
+        <div class="card" style="border: 1px solid var(--orange); background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%); padding: 20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:18px;">📊</span>
+              <span style="font-family:var(--font2);font-weight:700;font-size:14px;color:var(--text);text-transform:uppercase;letter-spacing:0.5px;">AI Cost & Material Forecast</span>
+            </div>
+            <span style="font-size:10px;background:rgba(249,115,22,0.12);color:var(--orange);padding:4px 8px;border-radius:12px;font-weight:600;display:flex;align-items:center;gap:4px;">
+              ⚡ Live Analytics
+            </span>
+          </div>
+          
+          <div id="admin-cost-loader" style="text-align:center;padding:30px;color:var(--text3);font-size:12px;">
+            <div class="spinner"></div> Forecasting cost and materials...
+          </div>
+          
+          <div id="admin-cost-content" style="display:none; flex-direction:column; gap:20px;">
+            
+            <!-- Top: Dynamic Budget status comparison box -->
+            <div id="admin-budget-status-box" style="border-radius:10px; padding:14px; text-align:left; display:flex; align-items:center; gap:12px; transition:all 0.3s;">
+              <div style="font-size:24px; padding:8px; border-radius:8px; display:flex; align-items:center; justify-content:center;" id="admin-budget-status-icon">🔮</div>
+              <div>
+                <div id="admin-budget-status-lbl" style="font-family:var(--font2); font-size:14px; font-weight:700; color:var(--text);">-</div>
+                <div id="admin-budget-status-sub" style="font-size:11.5px; margin-top:2px; color:var(--text2);">-</div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+              <!-- Left Column: Premium Ledger -->
+              <div style="background:rgba(255,255,255,0.01); border:1px solid var(--border); border-radius:10px; padding:16px;">
+                <div style="font-size:10px; font-weight:700; color:var(--text3); margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">
+                  Financial Projection
+                </div>
+                
+                <div style="display:flex; flex-direction:column; gap:12px; font-size:12.5px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="color:var(--text2); display:flex; align-items:center; gap:6px;">💼 Total Budget</span>
+                    <span id="admin-cost-budget" style="font-weight:600; color:var(--text);">-</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="color:var(--text2); display:flex; align-items:center; gap:6px;">💸 Approved Spent</span>
+                    <span id="admin-cost-spent" style="font-weight:600; color:var(--text);">-</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <span style="color:var(--text2); display:flex; align-items:center; gap:6px;">🔮 Remaining to Complete</span>
+                    <span id="admin-cost-remaining" style="font-weight:600; color:var(--orange);">-</span>
+                  </div>
+                  
+                  <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px dashed var(--border); font-weight:700; font-size:13.5px;">
+                    <span style="color:var(--text); display:flex; align-items:center; gap:6px;">📊 Expected Total Cost</span>
+                    <span id="admin-cost-expected" style="color:var(--accent);">-</span>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Right Column: Materials Remaining Grid -->
+              <div style="background:rgba(255,255,255,0.01); border:1px solid var(--border); border-radius:10px; padding:16px;">
+                <div style="font-size:10px; font-weight:700; color:var(--text3); margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">
+                  Forecasted Materials to Complete
+                </div>
+                
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                  <!-- Cement Card -->
+                  <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; min-height:64px;">
+                    <span style="font-size:16px; margin-bottom:4px;">🏗️</span>
+                    <div style="font-size:10px; color:var(--text3); font-weight:500;">Cement</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;"><span id="admin-mat-cement">-</span> bags</div>
+                  </div>
+                  
+                  <!-- Steel Card -->
+                  <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; min-height:64px;">
+                    <span style="font-size:16px; margin-bottom:4px;">⚙️</span>
+                    <div style="font-size:10px; color:var(--text3); font-weight:500;">Steel</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;"><span id="admin-mat-steel">-</span> MT</div>
+                  </div>
+
+                  <!-- Sand Card -->
+                  <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; min-height:64px;">
+                    <span style="font-size:16px; margin-bottom:4px;">🏖️</span>
+                    <div style="font-size:10px; color:var(--text3); font-weight:500;">Sand</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;"><span id="admin-mat-sand">-</span> cum</div>
+                  </div>
+
+                  <!-- Bricks Card -->
+                  <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; min-height:64px;">
+                    <span style="font-size:16px; margin-bottom:4px;">🧱</span>
+                    <div style="font-size:10px; color:var(--text3); font-weight:500;">Bricks</div>
+                    <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;"><span id="admin-mat-bricks">-</span> units</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        
+      </div>
+
+      <!-- Tab buttons -->
+      <div style="display:flex;gap:4px;border-bottom:1px solid var(--border);
+                  padding-bottom:0;margin-bottom:16px;">
+        <button data-tab-btn="tasks"    onclick="switchTab('tasks')"
+                class="btn btn-ghost btn-sm"
+                style="border-radius:8px 8px 0 0;border-bottom:none;
+                       background:var(--bg3);color:var(--text);">
+          📋 Tasks
+        </button>
+
+        <button data-tab-btn="comments" onclick="switchTab('comments')"
+                class="btn btn-ghost btn-sm"
+                style="border-radius:8px 8px 0 0;border-bottom:none;">
+          💬 Client Comments
+        </button>
+
+        <button data-tab-btn="media"    onclick="switchTab('media')"
+                class="btn btn-ghost btn-sm"
+                style="border-radius:8px 8px 0 0;border-bottom:none;">
+          📁 Site Media
+        </button>
+      </div>
+
+      <!-- TASKS TAB -->
+      <div id="tab-tasks" class="tab-pane">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+          <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-task')">+ Add Task</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Task / Work Package</th>
+                  <th>Trade</th>
+                  <th>Progress</th>
+                  <th>Dates</th>
+                  <th>Calculated Cost</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tasks-body">
+                <tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text3)">
+                  Loading…
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+
+
+      <!-- COMMENTS TAB -->
+      <div id="tab-comments" class="tab-pane" style="display:none;">
+        <!-- Reply box for staff -->
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+                    padding:14px;margin-bottom:16px;">
+          <div class="font-heading" style="font-size:13px;margin-bottom:10px;">Reply to Client</div>
+          <textarea id="reply-text" class="form-textarea" rows="2"
+                    placeholder="Type your reply or update for the client..."></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+            <button class="btn btn-blue btn-sm" onclick="postReply()">Send Reply</button>
+          </div>
+        </div>
+        <div id="comments-list">
+          <div style="text-align:center;padding:24px;color:var(--text3);">Loading comments...</div>
+        </div>
+      </div>
+
+      <!-- SITE MEDIA TAB -->
+      <div id="tab-media" class="tab-pane" style="display:none;">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+            <div class="font-heading" style="font-size:14px;">📁 Site Progress Photos &amp; Videos</div>
+            <span style="font-size:12px;color:var(--text3);">{{ media|length }} file(s)</span>
+          </div>
+          {% if media %}
+          <div style="display:flex;gap:8px;margin-bottom:16px;">
+            <button onclick="filterMedia('all')"   id="f-all"   class="btn btn-blue  btn-sm">All</button>
+            <button onclick="filterMedia('image')" id="f-image" class="btn btn-ghost btn-sm">📷 Photos</button>
+            <button onclick="filterMedia('video')" id="f-video" class="btn btn-ghost btn-sm">🎥 Videos</button>
+          </div>
+          <div id="media-gallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;">
+            {% for m in media %}
+            <div class="media-card"
+                 data-id="{{ m['id'] }}"
+                 data-uploader-id="{{ m['uploaded_by'] }}"
+                 data-type="{{ m['media_type'] }}"
+                 data-filename="{{ m['filename'] }}"
+                 data-caption="{{ m['caption']|e if m['caption'] else 'Site update' }}"
+                 data-loc="{{ m['location_tag']|e if m['location_tag'] else '' }}"
+                 data-uploader="{{ m['uploader'] }}"
+                 data-date="{{ m['created_at'][:10] }}"
+                 style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;"
+                 onclick="openLightboxEl(this)">
+              {% if m['media_type']=='video' %}
+              <div style="position:relative;height:150px;background:#000;">
+                <video src="/uploads/{{ m['filename'] }}" style="width:100%;height:100%;object-fit:cover;opacity:.85;"></video>
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+                  <div style="width:44px;height:44px;background:rgba(0,0,0,.6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;">▶️</div>
+                </div>
+              </div>
+              {% else %}
+              <img src="/uploads/{{ m['filename'] }}" alt="{{ m['caption'] or '' }}" style="width:100%;height:150px;object-fit:cover;">
+              {% endif %}
+              <div style="padding:10px 12px;">
+                <div style="font-size:12px;font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m['caption'] or 'Site update' }}</div>
+                {% if m['location_tag'] %}<div style="font-size:11px;color:var(--accent);margin-bottom:3px;">📍 {{ m['location_tag'] }}</div>{% endif %}
+                <div style="font-size:10px;color:var(--text3);">{{ m['uploader'] }} &middot; {{ m['created_at'][:10] }}</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div style="text-align:center;padding:48px;color:var(--text3);">
+            <div style="font-size:40px;margin-bottom:12px;">📷</div>
+            <div style="font-size:15px;font-weight:500;color:var(--text2);margin-bottom:6px;">No site photos yet</div>
+            <p style="font-size:13px;">Photos or videos uploaded by the site engineer will appear here.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+
+<div id="lightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:500;flex-direction:column;align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)closeLightbox()">
+  <div style="max-width:900px;width:100%;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div id="lb-meta" style="font-size:13px;color:#ccc;"></div>
+      <button onclick="closeLightbox()" style="background:none;border:none;color:#fff;font-size:28px;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div id="lb-content" style="max-height:75vh;display:flex;align-items:center;justify-content:center;"></div>
+    <div id="lb-caption" style="margin-top:12px;font-size:14px;color:#e0e0e0;text-align:center;"></div>
+    <div id="lb-loc"     style="font-size:12px;color:#3b82f6;text-align:center;margin-top:4px;"></div>
+    <div id="lb-actions" style="margin-top:14px;display:flex;justify-content:center;gap:12px;"></div>
+  </div>
+</div>
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+
+<!-- ADD TASK MODAL -->
+<div class="modal-overlay" id="modal-add-task">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add New Task</div>
+      <button class="modal-close" onclick="closeModal('modal-add-task')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Task Name</label>
+      <input id="t-name" class="form-input" placeholder="e.g. Foundation Pour">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Trade</label>
+        <select id="t-trade" class="form-select">
+          <option>Civil</option><option>Structural</option><option>MEP</option><option>Finishes</option><option>Envelope</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Total Sqft Work</label>
+        <input id="t-sqft" type="number" class="form-input" placeholder="e.g. 5000">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Materials for this Task</label>
+      <div id="trade-materials-list" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:8px;">Select only the materials required for this trade. The list updates automatically when you change the trade.</div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start Date</label>
+        <input id="t-start" type="date" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">End Date</label>
+        <input id="t-end" type="date" class="form-input">
+      </div>
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="submitTask()">Create Task</button>
+  </div>
+</div>
+
+
+
+{% block scripts %}
+<script>
+  const PROJECT_ID = {{ project['id'] }};
+  const CURRENT_USER_ID = {{ user['id'] }};
+  const CURRENT_ROLE = "{{ user['role'] }}";
+
+  function filterMedia(type) {
+    document.querySelectorAll('.media-card').forEach(c => { c.style.display=(type==='all'||c.dataset.type===type)?'block':'none'; });
+    ['all','image','video'].forEach(t => { document.getElementById('f-'+t).className=t===type?'btn btn-blue btn-sm':'btn btn-ghost btn-sm'; });
+  }
+  function openLightboxFromData(el) {
+    openLightbox(el.dataset.id, el.dataset.uploaderId, el.dataset.filename, el.dataset.mtype, el.dataset.caption, el.dataset.loc, el.dataset.uploader, el.dataset.date);
+  }
+  function openLightboxEl(el) {
+    openLightbox(el.dataset.id, el.dataset.uploaderId, el.dataset.filename, el.dataset.type, el.dataset.caption, el.dataset.loc, el.dataset.uploader, el.dataset.date);
+  }
+  function openLightbox(id,uploaderId,filename,type,caption,loc,uploader,date) {
+    const lb=document.getElementById('lightbox');
+    const content=document.getElementById('lb-content');
+    document.getElementById('lb-caption').textContent=caption||'Site update';
+    document.getElementById('lb-loc').innerHTML=loc?'&#128205; '+loc:'';
+    document.getElementById('lb-meta').textContent='&#128247; '+uploader+' \u00b7 '+date;
+    content.innerHTML='';
+    if(type==='video'){const v=document.createElement('video');v.src='/uploads/'+filename;v.controls=true;v.autoplay=true;v.style.cssText='max-width:100%;max-height:70vh;border-radius:10px;';content.appendChild(v);}
+    else{const img=document.createElement('img');img.src='/uploads/'+filename;img.style.cssText='max-width:100%;max-height:70vh;border-radius:10px;object-fit:contain;';content.appendChild(img);}
+    
+    const actionsEl = document.getElementById('lb-actions');
+    actionsEl.innerHTML = '';
+    if (CURRENT_ROLE === 'admin' || CURRENT_ROLE === 'project_manager' || CURRENT_USER_ID == uploaderId) {
+      actionsEl.innerHTML = `
+        <button onclick="startEditMedia(${id})" class="btn btn-ghost btn-sm" style="color:#ccc;border-color:#444;">✏️ Edit</button>
+        <button onclick="deleteMedia(${id})" class="btn btn-danger btn-sm" style="padding:6px 14px;">🗑️ Delete</button>
+      `;
+    }
+    lb.style.display='flex';
+  }
+  function closeLightbox(){
+    const lb=document.getElementById('lightbox');lb.style.display='none';
+    const v=lb.querySelector('video');if(v)v.pause();
+    document.getElementById('lb-content').innerHTML='';
+  }
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox();});
+
+  function startEditMedia(id) {
+    const captionEl = document.getElementById('lb-caption');
+    const locEl = document.getElementById('lb-loc');
+    const actionsEl = document.getElementById('lb-actions');
+    
+    const currentCaption = captionEl.textContent === 'Site update' ? '' : captionEl.textContent;
+    const currentLoc = locEl.textContent.replace('📍 ', '').trim();
+    
+    captionEl.innerHTML = `<input type="text" id="edit-lb-caption" class="form-input" style="background:#111;color:#fff;border:1px solid var(--accent);text-align:center;width:80%;max-width:400px;margin:0 auto;display:block;" placeholder="Caption" value="${currentCaption}">`;
+    locEl.innerHTML = `<input type="text" id="edit-lb-loc" class="form-input" style="background:#111;color:#fff;border:1px solid var(--accent);text-align:center;width:60%;max-width:300px;margin:4px auto 0 auto;display:block;" placeholder="Location tag" value="${currentLoc}">`;
+    
+    actionsEl.innerHTML = `
+      <button onclick="saveMediaEdit(${id})" class="btn btn-blue btn-sm">💾 Save</button>
+      <button onclick="cancelMediaEdit(${id}, '${currentCaption.replace(/'/g, "\\'")}', '${currentLoc.replace(/'/g, "\\'")}')" class="btn btn-ghost btn-sm" style="color:#ccc;border-color:#444;">Cancel</button>
+    `;
+  }
+
+  function cancelMediaEdit(id, originalCaption, originalLoc) {
+    document.getElementById('lb-caption').textContent = originalCaption || 'Site update';
+    document.getElementById('lb-loc').innerHTML = originalLoc ? '📍 ' + originalLoc : '';
+    
+    const actionsEl = document.getElementById('lb-actions');
+    actionsEl.innerHTML = `
+      <button onclick="startEditMedia(${id})" class="btn btn-ghost btn-sm" style="color:#ccc;border-color:#444;">✏️ Edit</button>
+      <button onclick="deleteMedia(${id})" class="btn btn-danger btn-sm" style="padding:6px 14px;">🗑️ Delete</button>
+    `;
+  }
+
+  async function saveMediaEdit(id) {
+    const newCaption = document.getElementById('edit-lb-caption').value.trim();
+    const newLoc = document.getElementById('edit-lb-loc').value.trim();
+    
+    const res = await fetch(`/api/media/${id}/edit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ caption: newCaption, location_tag: newLoc })
+    });
+    
+    const data = await res.json();
+    if (data.success) {
+      showToast("Media updated successfully!");
+      location.reload();
+    } else {
+      showToast(data.error || "Failed to update media", "error");
+    }
+  }
+
+  async function deleteMedia(id) {
+    if (!confirm("Are you sure you want to delete this site media?")) return;
+    const res = await fetch(`/api/media/${id}/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    
+    const data = await res.json();
+    if (data.success) {
+      showToast("Media deleted successfully!");
+      location.reload();
+    } else {
+      showToast(data.error || "Failed to delete media", "error");
+    }
+  }
+
+  const TRADE_MATERIAL_OPTIONS = {
+    Civil: ['cement','sand','bricks','steel','gravel','binding_wire','rcc_mat','formwork_mat'],
+    Structural: ['steel','gravel','binding_wire','rcc_mat','formwork_mat'],
+    MEP: ['wires','pipes','mechanical'],
+    Finishes: ['tiles','paint','fixtures'],
+    Envelope: ['bricks','steel','gravel','formwork_mat']
+  };
+
+  const DEFAULT_TRADE_REQUIRED = {
+    Civil: ['cement','sand'],
+    Structural: [],
+    MEP: [],
+    Finishes: [],
+    Envelope: []
+  };
+
+  const MATERIAL_LABELS = {
+    bricks: 'Bricks',
+    steel: 'Steel',
+    gravel: 'Gravel',
+    wires: 'Wires',
+    pipes: 'Pipes',
+    mechanical: 'Mechanical',
+    binding_wire: 'Binding Wire',
+    rcc_mat: 'RCC Mat',
+    formwork_mat: 'Formwork',
+    paint: 'Paint',
+    tiles: 'Tiles',
+    fixtures: 'Fixtures'
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadTasks(PROJECT_ID);
+    loadComments();
+    updateTaskMaterialOptions();
+    const tradeInput = document.getElementById('t-trade');
+    if (tradeInput) {
+      tradeInput.addEventListener('change', updateTaskMaterialOptions);
+    }
+  });
+
+  function updateTaskMaterialOptions() {
+    const trade = document.getElementById('t-trade')?.value || 'Civil';
+    const container = document.getElementById('trade-materials-list');
+    if (!container) return;
+    const options = TRADE_MATERIAL_OPTIONS[trade] || [];
+    const required = new Set(DEFAULT_TRADE_REQUIRED[trade] || []);
+    if (!options.length) {
+      container.innerHTML = '<div style="color:var(--text3);font-size:12px;">No materials configured for this trade.</div>';
+      return;
+    }
+    container.innerHTML = options.map(name => `
+      <label class="checkbox-label">
+        <input type="checkbox" value="${name}" ${required.has(name) ? 'checked disabled' : ''}>
+        ${MATERIAL_LABELS[name] || name.replace(/_/g,' ')}
+      </label>
+    `).join('');
+  }
+
+  async function submitTask() {
+    const tName = document.getElementById('t-name').value;
+    const tTrade = document.getElementById('t-trade').value;
+    const tSqft = document.getElementById('t-sqft').value;
+    const tStart = document.getElementById('t-start').value;
+    const tEnd = document.getElementById('t-end').value;
+    if (!tName) { showToast('Task name is required', 'error'); return; }
+    
+    const selectedMaterials = Array.from(document.querySelectorAll('#trade-materials-list input[type=checkbox]:checked')).map(i => i.value);
+    const res = await fetch('/api/task/add', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        project_id: PROJECT_ID,
+        name: tName,
+        trade: tTrade,
+        materials: selectedMaterials,
+        total_sqft: tSqft || 0,
+        start_date: tStart,
+        end_date: tEnd
+      })
+    });
+    const d = await res.json();
+    if (d.success) {
+      showToast('Task added successfully');
+      closeModal('modal-add-task');
+      loadTasks(PROJECT_ID);
+    } else {
+      showToast(d.error || 'Failed to add task', 'error');
+    }
+  }
+
+  async function loadComments() {
+    const el = document.getElementById('comments-list');
+    if (!el) return;
+    try {
+      const res = await fetch('/api/project/'+PROJECT_ID+'/comments');
+      if (!res.ok) {
+        console.error('Failed to fetch comments:', res.status, res.statusText);
+        el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text3);">Error loading comments. Please try again.</div>';
+        return;
+      }
+      const comments = await res.json();
+      if (!comments || !Array.isArray(comments)) {
+        el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text3);">No comments yet.</div>';
+        return;
+      }
+      if (!comments.length) {
+        el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text3);">No comments yet.</div>';
+        return;
+      }
+      const roleColors = {client:'rgba(59,130,246,0.1)', admin:'rgba(34,197,94,0.1)',
+        project_manager:'rgba(168,85,247,0.1)', site_engineer:'rgba(20,184,166,0.1)',
+        civil_engineer:'rgba(245,158,11,0.1)'};
+      const textColors = {client:'var(--accent)', admin:'var(--green)',
+        project_manager:'var(--purple)', site_engineer:'var(--teal)',
+        civil_engineer:'var(--orange)'};
+      
+      function formatDate(dateStr) {
+        const d = new Date(dateStr);
+        const now = new Date();
+        const diffMs = now - d;
+        const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
+        
+        if (diffMins < 1) return 'just now';
+        if (diffMins < 60) return diffMins + 'm ago';
+        if (diffHours < 24) return diffHours + 'h ago';
+        if (diffDays < 7) return diffDays + 'd ago';
+        
+        return d.toLocaleDateString('en-IN', {day:'2-digit', month:'2-digit', year:'numeric'}) + ' ' + 
+               d.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', hour12:true});
+      }
+      
+      el.innerHTML = comments.map(c => `
+        <div style="display:flex;gap:12px;padding:12px;background:var(--bg3);
+                    border:1px solid var(--border);border-radius:10px;margin-bottom:10px;" id="comment-${c.id}">
+          <div class="avatar" style="width:34px;height:34px;font-size:12px;flex-shrink:0;
+               background:${roleColors[c.commenter_role]||'var(--bg4)'}">
+            ${c.commenter.substring(0,2).toUpperCase()}
+          </div>
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap;">
+              <span style="font-weight:600;font-size:13px;">${c.commenter}</span>
+              <span style="font-size:10px;padding:2px 7px;border-radius:10px;
+                background:${roleColors[c.commenter_role]||'var(--bg4)'};
+                color:${textColors[c.commenter_role]||'var(--text2)'}">${c.commenter_role.replace('_',' ')}</span>
+              <span style="font-size:11px;color:var(--text3);">${formatDate(c.created_at)}</span>
+              <div style="margin-left:auto;display:flex;gap:6px;">
+                <button onclick="editComment(${c.id}, '${c.comment.replace(/'/g, "\\'")}', ${c.user_id})" 
+                        style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:12px;padding:0 4px;hover:color:var(--accent);"
+                        title="Edit comment">✏️</button>
+                <button onclick="deleteComment(${c.id}, ${c.user_id})" 
+                        style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:12px;padding:0 4px;"
+                        title="Delete comment">🗑️</button>
+              </div>
+            </div>
+            <p style="font-size:13px;color:var(--text);line-height:1.6;margin:0;" id="comment-text-${c.id}">${c.comment}</p>
+            <div style="display:none;gap:6px;margin-top:8px;" id="edit-box-${c.id}">
+              <textarea id="edit-textarea-${c.id}" class="form-textarea" style="flex:1;font-size:13px;" rows="2">${c.comment}</textarea>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-blue btn-sm" onclick="saveComment(${c.id})">Save</button>
+                <button class="btn btn-ghost btn-sm" onclick="cancelEdit(${c.id})">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>`).join('');
+    } catch (error) {
+      console.error('Error loading comments:', error);
+      el.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text3);">Error loading comments. Please try again.</div>';
+    }
+  }
+
+  async function editComment(commentId, text, userId) {
+    if (CURRENT_USER_ID !== userId) {
+      showToast('You can only edit your own comments.', 'error');
+      return;
+    }
+    const textEl = document.getElementById('comment-text-' + commentId);
+    const editBox = document.getElementById('edit-box-' + commentId);
+    if (textEl) textEl.style.display = 'none';
+    if (editBox) editBox.style.display = 'flex';
+  }
+
+  function cancelEdit(commentId) {
+    const textEl = document.getElementById('comment-text-' + commentId);
+    const editBox = document.getElementById('edit-box-' + commentId);
+    if (textEl) textEl.style.display = 'block';
+    if (editBox) editBox.style.display = 'none';
+  }
+
+  async function saveComment(commentId) {
+    const newText = document.getElementById('edit-textarea-' + commentId).value.trim();
+    if (!newText) {
+      showToast('Comment cannot be empty.', 'error');
+      return;
+    }
+    const res = await fetch('/api/comment/' + commentId + '/update', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({comment: newText})
+    });
+    const d = await res.json();
+    if (d.success) {
+      showToast('Comment updated!');
+      loadComments();
+    } else {
+      showToast(d.error || 'Error updating comment.', 'error');
+    }
+  }
+
+  async function deleteComment(commentId, userId) {
+    if (CURRENT_USER_ID !== userId) {
+      showToast('You can only delete your own comments.', 'error');
+      return;
+    }
+    if (!confirm('Are you sure you want to delete this comment?')) return;
+    const res = await fetch('/api/comment/' + commentId + '/delete', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'}
+    });
+    const d = await res.json();
+    if (d.success) {
+      showToast('Comment deleted!');
+      loadComments();
+    } else {
+      showToast(d.error || 'Error deleting comment.', 'error');
+    }
+  }
+
+  async function postReply() {
+    const text = document.getElementById('reply-text').value.trim();
+    if (!text) { showToast('Please enter a reply.','error'); return; }
+    const res = await fetch('/api/admin/project/'+PROJECT_ID+'/comment/reply', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({comment: text})
+    });
+    const d = await res.json();
+    if (d.success) {
+      showToast('Reply posted!');
+      document.getElementById('reply-text').value = '';
+      loadComments();
+    }
+  }
+
+  // Auto-refresh comments every 5 seconds when tab is active
+  let commentsRefreshInterval = null;
+  const origSwitch = window.switchTab;
+  window.switchTab = function(name) {
+    if (typeof origSwitch === 'function') origSwitch(name);
+    if (name === 'comments') {
+      loadComments();
+      if (!commentsRefreshInterval) {
+        commentsRefreshInterval = setInterval(loadComments, 5000);
+      }
+    } else {
+      if (commentsRefreshInterval) {
+        clearInterval(commentsRefreshInterval);
+        commentsRefreshInterval = null;
+      }
+    }
+  };
+  async function fetchAIInsights() {
+    try {
+      const pRes = await fetch(`/api/project/${PROJECT_ID}/predict-completion`);
+      if (pRes.ok) {
+        const pData = await pRes.json();
+        if (pData && pData.predicted_end_date) {
+          document.getElementById('admin-pred-loader').style.display = 'none';
+          document.getElementById('admin-pred-content').style.display = 'block';
+          
+          const estDate = new Date(pData.predicted_end_date).toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric'});
+          const origDate = new Date(pData.original_end_date).toLocaleDateString('en-IN', {day: 'numeric', month: 'short'});
+          
+          document.getElementById('admin-pred-est-date').textContent = estDate;
+          document.getElementById('admin-pred-was-date').textContent = `was ${origDate}`;
+          
+          const delay = pData.days_difference;
+          const delayEl = document.getElementById('admin-pred-delay-days');
+          if (delay > 0) {
+            delayEl.textContent = `+${delay} days`;
+            delayEl.style.color = 'var(--red)';
+          } else {
+            delayEl.textContent = `${delay} days`;
+            delayEl.style.color = 'var(--green)';
+          }
+          
+          const daysLeft = Math.round((new Date(pData.predicted_end_date) - new Date()) / (1000 * 60 * 60 * 24));
+          document.getElementById('admin-pred-days-left').textContent = daysLeft > 0 ? `${daysLeft} days` : '0 days';
+          
+          const badge = document.getElementById('admin-pred-status-badge');
+          badge.textContent = pData.status;
+          badge.className = `pill pill-${pData.status === 'On Track' ? 'on_track' : pData.status === 'At Risk' ? 'at_risk' : 'delayed'}`;
+
+          // Weather delay warning
+          const wAlert = document.getElementById('admin-pred-weather-alert');
+          if (wAlert) {
+            let alertHTML = '';
+            if (pData.rain_delay && pData.rain_delay > 0) {
+              alertHTML += `
+                <div style="margin-bottom: 12px; font-weight: 600; color: var(--accent); display:flex; align-items:center; gap:6px; font-size:12px;">
+                  🌧️ Weather Delay: +${pData.rain_delay} Day(s) Forecasted Rain Delay
+                </div>
+              `;
+            }
+            
+            if (pData.cautions && pData.cautions.length > 0) {
+              alertHTML += `
+                <div style="font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); margin-top: 10px; margin-bottom: 8px;">
+                  ⚠️ Actionable Site Advisories
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+              `;
+              pData.cautions.forEach(c => {
+                const bg = c.type === 'danger' ? 'rgba(239,68,68,0.08)' : 'rgba(245,158,11,0.08)';
+                const border = c.type === 'danger' ? '1px solid rgba(239,68,68,0.2)' : '1px solid rgba(245,158,11,0.2)';
+                const titleColor = c.type === 'danger' ? '#f87171' : '#fbbf24';
+                
+                alertHTML += `
+                  <div style="background:${bg}; border:${border}; border-radius:6px; padding:10px; display:flex; gap:10px; align-items:start; text-align:left;">
+                    <div style="font-size:16px; margin-top:2px;">${c.icon}</div>
+                    <div style="flex-grow:1;">
+                      <div style="font-size:11.5px; font-weight:700; color:${titleColor}; display:flex; justify-content:between; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <span>${c.title}</span>
+                        <span style="font-size:9.5px; color:var(--text3); font-weight:500; margin-left:auto;">${c.date}</span>
+                      </div>
+                      <div style="font-size:11px; color:var(--text2); margin-top:4px; line-height:1.4;">${c.message}</div>
+                    </div>
+                  </div>
+                `;
+              });
+              alertHTML += `</div>`;
+            }
+            
+            if (alertHTML) {
+              wAlert.innerHTML = alertHTML;
+              wAlert.style.display = 'block';
+              wAlert.style.background = 'rgba(255,255,255,0.02)';
+              wAlert.style.border = '1px solid var(--border)';
+              wAlert.style.borderLeft = '3px solid var(--accent)';
+              wAlert.style.borderRadius = '8px';
+              wAlert.style.padding = '14px';
+            } else {
+              wAlert.style.display = 'none';
+            }
+          }
+        }
+      }
+    } catch(err) { console.error(err); }
+
+    try {
+      const cRes = await fetch(`/api/project/${PROJECT_ID}/cost-summary`);
+      if (cRes.ok) {
+        const cData = await cRes.json();
+        
+        document.getElementById('admin-cost-loader').style.display = 'none';
+        
+        const adminContent = document.getElementById('admin-cost-content');
+        adminContent.style.setProperty('display', 'grid', 'important');
+        
+        const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+        
+        document.getElementById('admin-cost-budget').textContent = formatter.format(cData.budget);
+        document.getElementById('admin-cost-spent').textContent = formatter.format(cData.spent);
+        
+        const forecastCost = cData.forecast ? cData.forecast.forecasted_cost : 0;
+        document.getElementById('admin-cost-remaining').textContent = formatter.format(forecastCost);
+        
+        const expectedTotal = cData.spent + forecastCost;
+        document.getElementById('admin-cost-expected').textContent = formatter.format(expectedTotal);
+        
+        if (cData.forecast) {
+          document.getElementById('admin-mat-cement').textContent = cData.forecast.remaining_cement;
+          document.getElementById('admin-mat-steel').textContent = cData.forecast.remaining_steel;
+          document.getElementById('admin-mat-sand').textContent = cData.forecast.remaining_sand;
+          document.getElementById('admin-mat-bricks').textContent = cData.forecast.remaining_bricks;
+        }
+        
+        const statusBox  = document.getElementById('admin-budget-status-box');
+        const statusLbl  = document.getElementById('admin-budget-status-lbl');
+        const statusSub  = document.getElementById('admin-budget-status-sub');
+        const statusIcon = document.getElementById('admin-budget-status-icon');
+        
+        const diff = cData.budget - expectedTotal;
+        if (diff >= 0) {
+          statusBox.style.cssText = 'border-radius:10px; padding:14px; text-align:left; display:flex; align-items:center; gap:12px; transition:all 0.3s; background:rgba(16,185,129,0.08); border:1px solid var(--green);';
+          statusLbl.style.color = 'var(--green)';
+          statusLbl.textContent = 'Predicted Budget Saving';
+          statusSub.textContent = `SmartBuild AI forecasts the project to finish under-budget by ${formatter.format(diff)}.`;
+          if (statusIcon) {
+            statusIcon.textContent = '🎉';
+            statusIcon.style.background = 'rgba(16,185,129,0.12)';
+            statusIcon.style.color = 'var(--green)';
+          }
+        } else {
+          statusBox.style.cssText = 'border-radius:10px; padding:14px; text-align:left; display:flex; align-items:center; gap:12px; transition:all 0.3s; background:rgba(239,68,68,0.08); border:1px solid var(--red);';
+          statusLbl.style.color = 'var(--red)';
+          statusLbl.textContent = 'Predicted Budget Overrun';
+          statusSub.textContent = `SmartBuild AI forecasts an estimated budget overrun of ${formatter.format(Math.abs(diff))}.`;
+          if (statusIcon) {
+            statusIcon.textContent = '⚠️';
+            statusIcon.style.background = 'rgba(239,68,68,0.12)';
+            statusIcon.style.color = 'var(--red)';
+          }
+        }
+      }
+    } catch(err) { console.error(err); }
+  }
+
+  // Hook into load event
+  window.addEventListener('load', fetchAIInsights);
+</script>
+{% endblock %}
+{% endblock %}

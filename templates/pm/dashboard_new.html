@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Project Manager — SmartBuild{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <div class="sidebar">
+    <a href="/pm/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">🏗️</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Project Manager</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <div class="nav-section">My Work</div>
+      <a href="/pm/dashboard" class="nav-item active">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        My Projects
+      </a>
+      <a href="/pm/expenses" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M2 14L6 10 9 12 14 2"/></svg>
+        Expenses
+      </a>
+      <a href="/pm/risks" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M8 2L15 14H1L8 2z"/><line x1="8" y1="7" x2="8" y2="10"/></svg>
+        Risk Register
+      </a>
+      <a href="/pm/ai-tools" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+        AI Tools
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() if user else 'PM' }}</div>
+        <div><div class="user-name">{{ user.name if user else '' }}</div><div class="user-role-lbl">Project Manager</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div><div class="topbar-title">My Projects</div><div class="topbar-sub">Project Manager Portal</div></div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-project')">+ New Project</button>
+      </div>
+    </div>
+    <div class="page-content">
+      <div class="grid-2" style="margin-top:0">
+        {% for p in projects %}
+        <div class="card card-hoverable" onclick="location.href='/admin/project/{{ p['id'] }}'">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+            <div>
+              <div class="font-heading" style="font-size:15px;margin-bottom:3px;">{{ p['name'] }}</div>
+              <div style="font-size:12px;color:var(--text2)">📍 {{ p['location'] }} · {{ p['category'] }}</div>
+            </div>
+            <span class="pill pill-{{ p['status'] }}">{{ p['status'].replace('_',' ')|title }}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--accent)">₹{{ "%.1f"|format(p['budget']/10000000) }}Cr</div>
+              <div style="font-size:10px;color:var(--text3)">Budget</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--orange)">₹{{ "%.1f"|format(p['spent']/10000000) }}Cr</div>
+              <div style="font-size:10px;color:var(--text3)">Spent</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--green)">{{ p['progress'] }}%</div>
+              <div style="font-size:10px;color:var(--text3)">Progress</div>
+            </div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" data-w="{{ p['progress'] }}" style="background:{% if p['status']=='on_track' %}var(--green){% elif p['status']=='at_risk' %}var(--orange){% else %}var(--red){% endif %};width:0%"></div></div>
+          
+          <div id="pred-{{ p['id'] }}" style="margin-top:12px;padding:10px;background:var(--bg3);border-radius:8px;display:none;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">📅 Timeline Status</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-size:12px;font-weight:600;" id="pred-status-{{ p['id'] }}">Loading...</div>
+              <div style="font-size:11px;color:var(--text3);" id="pred-date-{{ p['id'] }}"></div>
+            </div>
+          </div>
+
+          <div id="budget-{{ p['id'] }}" style="margin-top:12px;padding:10px;background:var(--bg3);border-radius:8px;display:none;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:8px;">💰 Budget Status</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <div style="font-size:12px;font-weight:600;" id="budget-status-{{ p['id'] }}">Loading...</div>
+              <span id="budget-pct-{{ p['id'] }}" style="font-size:11px;color:var(--text3);">0%</span>
+            </div>
+            <div style="background:rgba(0,0,0,0.1);border-radius:4px;height:6px;overflow:hidden;margin-bottom:8px;">
+              <div id="budget-bar-{{ p['id'] }}" style="background:var(--green);height:100%;width:0%;transition:width 0.3s"></div>
+            </div>
+            <div style="font-size:10px;color:var(--text3);display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>Spent: ₹<span id="budget-spent-{{ p['id'] }}">0</span>L</div>
+              <div>Remaining: ₹<span id="budget-remain-{{ p['id'] }}">0</span>L</div>
+            </div>
+          </div>
+
+          <div id="forecast-{{ p['id'] }}" style="margin-top:12px;padding:10px;background:var(--bg3);border-radius:8px;display:none;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:8px;">📦 Materials Forecast (Remaining Work)</div>
+            <div style="font-size:11px;color:var(--text2);display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>Cement: <strong id="forecast-cement-{{ p['id'] }}">0</strong> bags</div>
+              <div>Steel: <strong id="forecast-steel-{{ p['id'] }}">0</strong> MT</div>
+              <div>Sand: <strong id="forecast-sand-{{ p['id'] }}">0</strong> cum</div>
+              <div style="font-weight:600;color:var(--accent);">Cost: ₹<span id="forecast-cost-{{ p['id'] }}">0</span>L</div>
+            </div>
+          </div>
+          
+          <div style="margin-top:10px;font-size:11px;color:var(--text3)">{{ p['start_date'] }} → {{ p['planned_end'] }}</div>
+        </div>
+        {% endfor %}
+        {% if not projects %}<div style="grid-column:span 2;text-align:center;padding:60px;color:var(--text3)">No projects assigned yet.</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-project">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add New Project</div><button class="modal-close" onclick="closeModal('modal-add-project')">×</button></div>
+    <div class="form-group"><label class="form-label">Project Name</label><input id="p-name" class="form-input" placeholder="Project name"></div>
+    <div class="form-group"><label class="form-label">Client ID</label><input id="p-client" class="form-input" type="number" value="2"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Budget (₹)</label><input id="p-budget" class="form-input" type="number"></div>
+      <div class="form-group"><label class="form-label">Category</label><select id="p-category" class="form-select"><option>Commercial</option><option>Residential</option><option>Infrastructure</option><option>Industrial</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Location</label><input id="p-location" class="form-input"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Start Date</label><input id="p-start" type="date" class="form-input"></div>
+      <div class="form-group"><label class="form-label">End Date</label><input id="p-end" type="date" class="form-input"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Description</label><textarea id="p-desc" class="form-textarea"></textarea></div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="submitProject()">Create Project</button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function loadTimlinePredictions() {
+    const projectCards = document.querySelectorAll('[id^="pred-"]');
+    for (let card of projectCards) {
+      const pid = card.id.replace('pred-', '');
+      try {
+        const res = await fetch(`/api/project/${pid}/predict-completion`);
+        const data = await res.json();
+        if (data.status) {
+          const statusEl = document.getElementById(`pred-status-${pid}`);
+          const dateEl = document.getElementById(`pred-date-${pid}`);
+          const predCard = document.getElementById(`pred-${pid}`);
+          const statusColor = data.status === 'On Track' ? 'var(--green)' : data.status === 'At Risk' ? 'var(--orange)' : 'var(--red)';
+          statusEl.innerHTML = `<span style="color:${statusColor};">${data.status}</span>`;
+          dateEl.textContent = `${data.days_difference > 0 ? '+' : ''}${data.days_difference} days`;
+          predCard.style.display = 'block';
+        }
+      } catch (e) {}
+    }
+  }
+
+  async function loadBudgetStatus() {
+    const budgetCards = document.querySelectorAll('[id^="budget-"]');
+    for (let card of budgetCards) {
+      const pid = card.id.replace('budget-', '');
+      try {
+        const res = await fetch(`/api/project/${pid}/cost-summary`);
+        const data = await res.json();
+        if (data.budget_status) {
+          const statusEl = document.getElementById(`budget-status-${pid}`);
+          const pctEl = document.getElementById(`budget-pct-${pid}`);
+          const barEl = document.getElementById(`budget-bar-${pid}`);
+          const spentEl = document.getElementById(`budget-spent-${pid}`);
+          const remainEl = document.getElementById(`budget-remain-${pid}`);
+          const budgetCard = document.getElementById(`budget-${pid}`);
+          const statusColor = data.budget_color === 'green' ? 'var(--green)' : data.budget_color === 'orange' ? 'var(--orange)' : 'var(--red)';
+          statusEl.innerHTML = `<span style="color:${statusColor};">${data.budget_status}</span>`;
+          pctEl.textContent = data.budget_used_pct + '%';
+          barEl.style.background = statusColor;
+          barEl.style.width = Math.min(data.budget_used_pct, 100) + '%';
+          spentEl.textContent = (data.spent / 100000).toFixed(1);
+          remainEl.textContent = (data.remaining_budget / 100000).toFixed(1);
+          budgetCard.style.display = 'block';
+          if (data.forecast && !data.forecast.error) {
+            document.getElementById(`forecast-cement-${pid}`).textContent = data.forecast.remaining_cement || '0';
+            document.getElementById(`forecast-steel-${pid}`).textContent = data.forecast.remaining_steel || '0';
+            document.getElementById(`forecast-sand-${pid}`).textContent = data.forecast.remaining_sand || '0';
+            document.getElementById(`forecast-cost-${pid}`).textContent = (data.forecast.forecasted_cost / 100000).toFixed(1);
+            document.getElementById(`forecast-${pid}`).style.display = 'block';
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadTimlinePredictions();
+    loadBudgetStatus();
+  });
+</script>
+{% endblock %}

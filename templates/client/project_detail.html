@@ -1,0 +1,759 @@
+{% extends "base.html" %}
+{% block title %}{{ project['name'] }} — Client Portal{% endblock %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  .spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-top: 2px solid var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+<script>
+// Auto-scroll to comments if redirected after posting
+document.addEventListener('DOMContentLoaded', function() {
+  if (window.location.hash === '#comments-section') {
+    const el = document.getElementById('comments-section');
+    if (el) setTimeout(() => el.scrollIntoView({behavior:'smooth'}), 300);
+  }
+});
+</script>
+{% endblock %}
+
+{% block body %}
+<nav style="background:var(--bg2);border-bottom:1px solid var(--border);padding:0 5%;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;">
+  <a href="/client/dashboard" style="font-family:var(--font2);font-size:18px;font-weight:700;text-decoration:none;color:var(--text);display:flex;align-items:center;gap:8px;">
+    &#127959; Build<span style="color:var(--accent)">IQ</span>
+    <span style="font-size:11px;color:var(--text3);font-weight:400;border-left:1px solid var(--border);padding-left:10px;">Client Portal</span>
+  </a>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <a href="/client/dashboard" class="btn btn-ghost btn-sm">&#8592; My Projects</a>
+    <a href="/admin/project/{{ project['id'] }}/report" target="_blank" class="btn btn-ghost btn-sm">&#128438; Download Report</a>
+    <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
+  </div>
+</nav>
+
+<div style="padding:32px 5%;min-height:calc(100vh - 60px);background:var(--bg);">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash flash-{{ cat }}" style="margin-bottom:16px;">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+    <div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:6px;"><a href="/client/dashboard" style="color:var(--text3);text-decoration:none;">My Projects</a> / {{ project['name'] }}</div>
+      <h1 style="font-family:var(--font2);font-size:24px;font-weight:700;margin-bottom:6px;">{{ project['name'] }}</h1>
+      <p style="font-size:14px;color:var(--text2)">&#128205; {{ project['location'] }} &middot; {{ project['category'] }} &middot; {{ project['description'] }}</p>
+    </div>
+    <span class="pill pill-{{ project['status'] }}" style="font-size:13px;padding:6px 14px;">{{ project['status'].replace('_',' ')|title }}</span>
+  </div>
+
+  <div class="grid-4 mb-20">
+    <div class="kpi-card"><div class="kpi-label">Contract Value</div><div class="kpi-value text-accent">{{ project['formatted_budget'] }}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Expenditure</div>
+      <div class="kpi-value {% if project['total_spent']>project['budget'] %}delta-down{% else %}delta-warn{% endif %}">{{ project['formatted_spent'] }}</div>
+      <div class="kpi-sub">{{ "%.1f"|format(project['total_spent']/project['budget']*100 if project['budget'] else 0) }}% of contract</div>
+    </div>
+    <div class="kpi-card"><div class="kpi-label">Completion</div><div class="kpi-value" style="color:var(--green)">{{ project['progress'] }}%</div></div>
+    <div class="kpi-card"><div class="kpi-label">Target Handover</div><div class="kpi-value" style="font-size:15px">{{ project['planned_end'] }}</div></div>
+  </div>
+
+  <div class="card mb-20">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span class="font-heading" style="font-size:13px;">Overall Progress</span>
+      <span style="font-family:var(--font2);font-size:18px;font-weight:700;color:{% if project['status']=='on_track' %}var(--green){% elif project['status']=='at_risk' %}var(--orange){% else %}var(--red){% endif %}">{{ project['progress'] }}%</span>
+    </div>
+    <div class="progress-track" style="height:12px;">
+      <div class="progress-fill" data-w="{{ project['progress'] }}" style="background:{% if project['status']=='on_track' %}var(--green){% elif project['status']=='at_risk' %}var(--orange){% else %}var(--red){% endif %};width:0%;height:100%;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:6px;">
+      <span>Started: {{ project['start_date'] }}</span><span>Target: {{ project['planned_end'] }}</span>
+    </div>
+    <div style="display:flex; gap:16px; margin-top:12px; font-size:12px; color:var(--text3); border-top:1px solid rgba(255,255,255,0.06); padding-top:12px; flex-wrap:wrap;">
+      <span>📐 Size: <strong style="color:var(--text2);">{{ project['sqft'] or 0 }} sqft</strong></span>
+      <span>🏢 Floors: <strong style="color:var(--text2);">{{ project['floors'] or 1 }}</strong></span>
+      <span>⭐ Standard: <strong style="color:var(--text2);">{{ project['quality_standard'] or 'Standard' }}</strong></span>
+    </div>
+  </div>
+
+  <!-- PREMIUM AI INSIGHTS & FORECASTING GRID -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+    
+    <!-- Timeline Prediction Card -->
+    <div class="card" style="border: 1px solid var(--accent); background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:18px;">🤖</span>
+          <span style="font-family:var(--font2);font-weight:600;font-size:14px;color:var(--text);">AI Timeline & Completion Forecast</span>
+        </div>
+        <span id="client-pred-status-badge" class="pill">Calculating...</span>
+      </div>
+      
+      <div id="client-pred-loader" style="text-align:center;padding:15px;color:var(--text3);font-size:12px;">
+        <div class="spinner"></div> Calculating dynamic forecast...
+      </div>
+      
+      <div id="client-pred-content" style="display:none;">
+        <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin-bottom:12px;">
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:2px;">EST. END DATE</div>
+            <div style="font-family:var(--font2);font-size:15px;font-weight:700;color:var(--accent);" id="client-pred-est-date">-</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:2px;" id="client-pred-was-date">was -</div>
+          </div>
+          
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--text3);">Projected Delay</div>
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;" id="client-pred-delay-days">-</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--text3);">Days Left</div>
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--green);" id="client-pred-days-left">-</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Open-Meteo weather delay alert -->
+        <div id="client-pred-weather-alert" style="background:rgba(59,130,246,0.06);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px;font-size:11px;color:var(--text2);line-height:1.4;display:none;">
+          🌧️ Open-Meteo rain delay forecast alert.
+        </div>
+      </div>
+    </div>
+    
+    <!-- Cost & Material Forecast Card -->
+    <div class="card" style="border: 1px solid var(--orange); background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%); padding: 20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:8px;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:18px;">📊</span>
+          <span style="font-family:var(--font2);font-weight:700;font-size:14px;color:var(--text);text-transform:uppercase;letter-spacing:0.5px;">AI Cost & Material Forecast</span>
+        </div>
+        <span style="font-size:10px;background:rgba(249,115,22,0.12);color:var(--orange);padding:4px 8px;border-radius:12px;font-weight:600;display:flex;align-items:center;gap:4px;">
+          ⚡ Live Analytics
+        </span>
+      </div>
+      
+      <div id="client-cost-loader" style="text-align:center;padding:30px;color:var(--text3);font-size:12px;">
+        <div class="spinner"></div> Forecasting cost and materials...
+      </div>
+      
+      <div id="client-cost-content" style="display:none; flex-direction:column; gap:20px;">
+        
+        <!-- Top: Dynamic Budget status comparison box -->
+        <div id="client-budget-status-box" style="border-radius:10px; padding:14px; text-align:left; display:flex; align-items:center; gap:12px; transition:all 0.3s;">
+          <div style="font-size:24px; padding:8px; border-radius:8px; display:flex; align-items:center; justify-content:center;" id="client-budget-status-icon">🔮</div>
+          <div>
+            <div id="client-budget-status-lbl" style="font-family:var(--font2); font-size:14px; font-weight:700; color:var(--text);">-</div>
+            <div id="client-budget-status-sub" style="font-size:11.5px; margin-top:2px; color:var(--text2);">-</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:20px;">
+          <!-- Left Column: Premium Ledger -->
+          <div style="background:rgba(255,255,255,0.01); border:1px solid var(--border); border-radius:10px; padding:16px;">
+            <div style="font-size:10px; font-weight:700; color:var(--text3); margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">
+              Financial Projection
+            </div>
+            
+            <div style="display:flex; flex-direction:column; gap:12px; font-size:12.5px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:var(--text2); display:flex; align-items:center; gap:6px;">💼 Total Budget</span>
+                <span id="client-cost-budget" style="font-weight:600; color:var(--text);">-</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:var(--text2); display:flex; align-items:center; gap:6px;">💸 Approved Spent</span>
+                <span id="client-cost-spent" style="font-weight:600; color:var(--text);">-</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:var(--text2); display:flex; align-items:center; gap:6px;">🔮 Remaining to Complete</span>
+                <span id="client-cost-remaining" style="font-weight:600; color:var(--orange);">-</span>
+              </div>
+              
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px dashed var(--border); font-weight:700; font-size:13.5px;">
+                <span style="color:var(--text); display:flex; align-items:center; gap:6px;">📊 Expected Total Cost</span>
+                <span id="client-cost-expected" style="color:var(--accent);">-</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Right Column: Materials Remaining Grid -->
+          <div style="background:rgba(255,255,255,0.01); border:1px solid var(--border); border-radius:10px; padding:16px;">
+            <div style="font-size:10px; font-weight:700; color:var(--text3); margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">
+              Forecasted Materials to Complete
+            </div>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <!-- Cement Card -->
+              <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; min-height:64px;">
+                <span style="font-size:16px; margin-bottom:4px;">🏗️</span>
+                <div style="font-size:10px; color:var(--text3); font-weight:500;">Cement</div>
+                <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;"><span id="client-mat-cement">-</span> bags</div>
+              </div>
+              
+              <!-- Steel Card -->
+              <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; min-height:64px;">
+                <span style="font-size:16px; margin-bottom:4px;">⚙️</span>
+                <div style="font-size:10px; color:var(--text3); font-weight:500;">Steel</div>
+                <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;"><span id="client-mat-steel">-</span> MT</div>
+              </div>
+
+              <!-- Sand Card -->
+              <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; min-height:64px;">
+                <span style="font-size:16px; margin-bottom:4px;">🏖️</span>
+                <div style="font-size:10px; color:var(--text3); font-weight:500;">Sand</div>
+                <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;"><span id="client-mat-sand">-</span> cum</div>
+              </div>
+
+              <!-- Bricks Card -->
+              <div style="background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px; display:flex; flex-direction:column; align-items:center; text-align:center; justify-content:center; min-height:64px;">
+                <span style="font-size:16px; margin-bottom:4px;">🧱</span>
+                <div style="font-size:10px; color:var(--text3); font-weight:500;">Bricks</div>
+                <div style="font-size:12px; font-weight:700; color:var(--text); margin-top:2px;"><span id="client-mat-bricks">-</span> units</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    
+  </div>
+
+
+  <!-- Budget snapshot for client -->
+  <div class="card mb-20">
+    <div class="font-heading" style="font-size:14px;margin-bottom:16px;">📊 Budget Snapshot</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;">
+      <div style="position:relative;height:180px;"><canvas id="client-budget-chart"></canvas></div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px;">Contract Value</div>
+          <div style="font-family:var(--font2);font-size:18px;font-weight:700;color:var(--accent);">{{ project['formatted_budget'] }}</div>
+        </div>
+        <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px;">Spent To Date</div>
+          <div style="font-family:var(--font2);font-size:18px;font-weight:700;color:{% if project['total_spent']>project['budget'] %}var(--red){% else %}var(--orange){% endif %};">{{ project['formatted_spent'] }}</div>
+        </div>
+        <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+          {% set rem = project['budget'] - project['total_spent'] %}
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px;">Remaining</div>
+          <div style="font-family:var(--font2);font-size:18px;font-weight:700;color:{% if rem<0 %}var(--red){% else %}var(--green){% endif %};">
+            {% if rem<0 %}-{% endif %}{{ format_inr(rem|abs) if format_inr else ('₹' ~ '%.2f'|format((rem|abs)/10000000) ~ 'Cr') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card mb-20">
+    <div class="font-heading" style="font-size:14px;margin-bottom:14px;">Work Packages</div>
+    {% for t in tasks %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="width:4px;height:36px;border-radius:2px;flex-shrink:0;background:{% if t['status']=='complete' %}var(--green){% elif t['status']=='in_progress' %}var(--accent){% elif t['status']=='at_risk' %}var(--red){% else %}var(--text3){% endif %}"></div>
+      <div style="min-width:160px;"><div style="font-size:13px;font-weight:500;">{{ t['name'] }}</div><div style="font-size:11px;color:var(--text3);">{{ t['trade'] }}</div></div>
+      <div class="progress-track" style="flex:1;height:8px;"><div class="progress-fill" style="width:{{ t['progress'] }}%;background:{% if t['status']=='complete' %}var(--green){% elif t['status']=='at_risk' %}var(--red){% else %}var(--accent){% endif %};height:100%"></div></div>
+      <span style="font-size:12px;font-weight:600;min-width:34px;text-align:right;">{{ t['progress'] }}%</span>
+      <span class="pill pill-{{ t['status'] }}" style="min-width:90px;text-align:center;font-size:10px;">{{ t['status'].replace('_',' ') }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card mb-20">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+      <div class="font-heading" style="font-size:14px;">&#128247; Site Progress Photos &amp; Videos</div>
+      <span style="font-size:12px;color:var(--text3);">{{ media|length }} file(s)</span>
+    </div>
+    {% if media %}
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <button onclick="filterMedia('all')"   id="f-all"   class="btn btn-blue  btn-sm">All</button>
+      <button onclick="filterMedia('image')" id="f-image" class="btn btn-ghost btn-sm">&#128247; Photos</button>
+      <button onclick="filterMedia('video')" id="f-video" class="btn btn-ghost btn-sm">&#127909; Videos</button>
+    </div>
+    <div id="media-gallery" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;">
+      {% for m in media %}
+      <div class="media-card"
+           data-id="{{ m['id'] }}"
+           data-uploader-id="{{ m['uploaded_by'] }}"
+           data-type="{{ m['media_type'] }}"
+           data-filename="{{ m['filename'] }}"
+           data-caption="{{ m['caption']|e if m['caption'] else 'Site update' }}"
+           data-loc="{{ m['location_tag']|e if m['location_tag'] else '' }}"
+           data-uploader="{{ m['uploader'] }}"
+           data-date="{{ m['created_at'][:10] }}"
+           style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;"
+           onclick="openLightboxEl(this)">
+        {% if m['media_type']=='video' %}
+        <div style="position:relative;height:150px;background:#000;">
+          <video src="/uploads/{{ m['filename'] }}" style="width:100%;height:100%;object-fit:cover;opacity:.85;"></video>
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+            <div style="width:44px;height:44px;background:rgba(0,0,0,.6);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;">&#9654;&#65039;</div>
+          </div>
+        </div>
+        {% else %}
+        <img src="/uploads/{{ m['filename'] }}" alt="{{ m['caption'] or '' }}" style="width:100%;height:150px;object-fit:cover;">
+        {% endif %}
+        <div style="padding:10px 12px;">
+          <div style="font-size:12px;font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m['caption'] or 'Site update' }}</div>
+          {% if m['location_tag'] %}<div style="font-size:11px;color:var(--accent);margin-bottom:3px;">&#128205; {{ m['location_tag'] }}</div>{% endif %}
+          <div style="font-size:10px;color:var(--text3);">{{ m['uploader'] }} &middot; {{ m['created_at'][:10] }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:48px;color:var(--text3);">
+      <div style="font-size:40px;margin-bottom:12px;">&#128247;</div>
+      <div style="font-size:15px;font-weight:500;color:var(--text2);margin-bottom:6px;">No site photos yet</div>
+      <p style="font-size:13px;">Your site engineer will upload progress photos here.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card mb-20" id="comments-section">
+    <div class="font-heading" style="font-size:14px;margin-bottom:18px;">&#128172; Comments &amp; Change Requests</div>
+    <form method="POST" action="/client/comment/{{ project['id'] }}" style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:20px;">
+      <div class="form-group" style="margin-bottom:10px;">
+        <label class="form-label">Your Comment or Change Request</label>
+        <textarea name="comment" class="form-textarea" rows="3" placeholder="e.g. Please use a lighter shade for the lobby... or Can we review the window placement on Floor 5?"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="submit" class="btn btn-blue btn-sm">Post Comment</button>
+      </div>
+    </form>
+    <div id="comments-list">
+      <div style="text-align:center;padding:28px;color:var(--text3);">Loading comments...</div>
+    </div>
+  </div>
+</div>
+
+<div id="lightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:500;flex-direction:column;align-items:center;justify-content:center;padding:20px;" onclick="if(event.target===this)closeLightbox()">
+  <div style="max-width:900px;width:100%;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div id="lb-meta" style="font-size:13px;color:#ccc;"></div>
+      <button onclick="closeLightbox()" style="background:none;border:none;color:#fff;font-size:28px;cursor:pointer;line-height:1;">&#215;</button>
+    </div>
+    <div id="lb-content" style="max-height:75vh;display:flex;align-items:center;justify-content:center;"></div>
+    <div id="lb-caption" style="margin-top:12px;font-size:14px;color:#e0e0e0;text-align:center;"></div>
+    <div id="lb-loc"     style="font-size:12px;color:#3b82f6;text-align:center;margin-top:4px;"></div>
+    <div id="lb-actions" style="margin-top:14px;display:flex;justify-content:center;gap:12px;"></div>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+function filterMedia(type) {
+  document.querySelectorAll('.media-card').forEach(c => { c.style.display=(type==='all'||c.dataset.type===type)?'block':'none'; });
+  ['all','image','video'].forEach(t => { document.getElementById('f-'+t).className=t===type?'btn btn-blue btn-sm':'btn btn-ghost btn-sm'; });
+}
+const CURRENT_USER_ID = {{ user['id'] }};
+const CURRENT_ROLE = "{{ user['role'] }}";
+
+function openLightboxFromData(el) {
+  openLightbox(el.dataset.id, el.dataset.uploaderId, el.dataset.filename, el.dataset.mtype, el.dataset.caption, el.dataset.loc, el.dataset.uploader, el.dataset.date);
+}
+function openLightboxEl(el) {
+  openLightbox(el.dataset.id, el.dataset.uploaderId, el.dataset.filename, el.dataset.type, el.dataset.caption, el.dataset.loc, el.dataset.uploader, el.dataset.date);
+}
+function openLightbox(id,uploaderId,filename,type,caption,loc,uploader,date) {
+  const lb=document.getElementById('lightbox');
+  const content=document.getElementById('lb-content');
+  document.getElementById('lb-caption').textContent=caption||'Site update';
+  document.getElementById('lb-loc').innerHTML=loc?'&#128205; '+loc:'';
+  document.getElementById('lb-meta').textContent='&#128247; '+uploader+' \u00b7 '+date;
+  content.innerHTML='';
+  if(type==='video'){const v=document.createElement('video');v.src='/uploads/'+filename;v.controls=true;v.autoplay=true;v.style.cssText='max-width:100%;max-height:70vh;border-radius:10px;';content.appendChild(v);}
+  else{const img=document.createElement('img');img.src='/uploads/'+filename;img.style.cssText='max-width:100%;max-height:70vh;border-radius:10px;object-fit:contain;';content.appendChild(img);}
+  
+  const actionsEl = document.getElementById('lb-actions');
+  actionsEl.innerHTML = '';
+  if (CURRENT_ROLE === 'admin' || CURRENT_ROLE === 'project_manager' || CURRENT_USER_ID == uploaderId) {
+    actionsEl.innerHTML = `
+      <button onclick="startEditMedia(${id})" class="btn btn-ghost btn-sm" style="color:#ccc;border-color:#444;">✏️ Edit</button>
+      <button onclick="deleteMedia(${id})" class="btn btn-danger btn-sm" style="padding:6px 14px;">🗑️ Delete</button>
+    `;
+  }
+  lb.style.display='flex';
+}
+function closeLightbox(){
+  const lb=document.getElementById('lightbox');lb.style.display='none';
+  const v=lb.querySelector('video');if(v)v.pause();
+  document.getElementById('lb-content').innerHTML='';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLightbox();});
+
+function startEditMedia(id) {
+  const captionEl = document.getElementById('lb-caption');
+  const locEl = document.getElementById('lb-loc');
+  const actionsEl = document.getElementById('lb-actions');
+  
+  const currentCaption = captionEl.textContent === 'Site update' ? '' : captionEl.textContent;
+  const currentLoc = locEl.textContent.replace('📍 ', '').trim();
+  
+  captionEl.innerHTML = `<input type="text" id="edit-lb-caption" class="form-input" style="background:#111;color:#fff;border:1px solid var(--accent);text-align:center;width:80%;max-width:400px;margin:0 auto;display:block;" placeholder="Caption" value="${currentCaption}">`;
+  locEl.innerHTML = `<input type="text" id="edit-lb-loc" class="form-input" style="background:#111;color:#fff;border:1px solid var(--accent);text-align:center;width:60%;max-width:300px;margin:4px auto 0 auto;display:block;" placeholder="Location tag" value="${currentLoc}">`;
+  
+  actionsEl.innerHTML = `
+    <button onclick="saveMediaEdit(${id})" class="btn btn-blue btn-sm">💾 Save</button>
+    <button onclick="cancelMediaEdit(${id}, '${currentCaption.replace(/'/g, "\\'")}', '${currentLoc.replace(/'/g, "\\'")}')" class="btn btn-ghost btn-sm" style="color:#ccc;border-color:#444;">Cancel</button>
+  `;
+}
+
+function cancelMediaEdit(id, originalCaption, originalLoc) {
+  document.getElementById('lb-caption').textContent = originalCaption || 'Site update';
+  document.getElementById('lb-loc').innerHTML = originalLoc ? '📍 ' + originalLoc : '';
+  
+  const actionsEl = document.getElementById('lb-actions');
+  actionsEl.innerHTML = `
+    <button onclick="startEditMedia(${id})" class="btn btn-ghost btn-sm" style="color:#ccc;border-color:#444;">✏️ Edit</button>
+    <button onclick="deleteMedia(${id})" class="btn btn-danger btn-sm" style="padding:6px 14px;">🗑️ Delete</button>
+  `;
+}
+
+async function saveMediaEdit(id) {
+  const newCaption = document.getElementById('edit-lb-caption').value.trim();
+  const newLoc = document.getElementById('edit-lb-loc').value.trim();
+  
+  const res = await fetch(`/api/media/${id}/edit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ caption: newCaption, location_tag: newLoc })
+  });
+  
+  const data = await res.json();
+  if (data.success) {
+    showToast("Media updated successfully!");
+    location.reload();
+  } else {
+    showToast(data.error || "Failed to update media", "error");
+  }
+}
+
+async function deleteMedia(id) {
+  if (!confirm("Are you sure you want to delete this site media?")) return;
+  const res = await fetch(`/api/media/${id}/delete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  });
+  
+  const data = await res.json();
+  if (data.success) {
+    showToast("Media deleted successfully!");
+    location.reload();
+  } else {
+    showToast(data.error || "Failed to delete media", "error");
+  }
+}
+
+const PROJECT_ID = {{ project['id'] }};
+
+// Budget doughnut — init after DOM ready so Chart.js is available
+document.addEventListener('DOMContentLoaded', function() {
+  const budget    = {{ project['budget'] }};
+  const spent     = {{ project['total_spent'] }};
+  const remaining = Math.max(0, budget - spent);
+  if (typeof Chart !== 'undefined' && document.getElementById('client-budget-chart')) {
+    Chart.defaults.color = '#8892a4';
+    Chart.defaults.font.family = 'Inter, sans-serif';
+    new Chart(document.getElementById('client-budget-chart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Spent','Remaining'],
+        datasets:[{
+          data: [Math.round(spent/100000), Math.round(remaining/100000)],
+          backgroundColor: ['rgba(245,158,11,0.85)','rgba(59,130,246,0.25)'],
+          borderWidth: 2, borderColor: '#161b27', hoverOffset:4
+        }]
+      },
+      options: {
+        responsive:true, maintainAspectRatio:false, cutout:'70%',
+        plugins:{
+          legend:{ position:'bottom', labels:{ boxWidth:10, padding:8 } },
+          tooltip:{ callbacks:{ label: function(ctx){ return ctx.raw + ' Lakhs'; } } }
+        }
+      }
+    });
+  }
+});
+
+// ── AI Insights ──────────────────────────────────────────────
+async function fetchAIInsights() {
+  // 1. Timeline forecast
+  try {
+    const tResp = await fetch(`/api/project/${PROJECT_ID}/predict-completion`);
+    if (!tResp.ok) throw new Error('timeline fetch failed');
+    const tData = await tResp.json();
+    if (tData.error) throw new Error(tData.error);
+
+    document.getElementById('client-pred-loader').style.display = 'none';
+    document.getElementById('client-pred-content').style.display = 'block';
+
+    const estDate  = new Date(tData.predicted_end_date);
+    const origDate = new Date(tData.original_end_date);
+    const fmt      = d => d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+
+    document.getElementById('client-pred-est-date').textContent  = fmt(estDate);
+    document.getElementById('client-pred-was-date').textContent  = `was ${fmt(origDate)}`;
+
+    const delay   = tData.days_difference;
+    const delayEl = document.getElementById('client-pred-delay-days');
+    delayEl.textContent  = delay > 0 ? `+${delay} days` : 'On Time';
+    delayEl.style.color  = delay > 0 ? 'var(--red)' : 'var(--green)';
+
+    const daysLeft = Math.ceil((estDate - new Date()) / 86400000);
+    document.getElementById('client-pred-days-left').textContent = daysLeft > 0 ? `${daysLeft} days` : '0 days';
+
+    const badge = document.getElementById('client-pred-status-badge');
+    badge.textContent = tData.status;
+    const pillMap = { 'On Track': 'pill-on_track', 'At Risk': 'pill-at_risk', 'Delayed': 'pill-delayed' };
+    badge.className = `pill ${pillMap[tData.status] || 'pill-at_risk'}`;
+
+    const wAlert = document.getElementById('client-pred-weather-alert');
+    if (wAlert) {
+      let alertHTML = '';
+      if (tData.rain_delay > 0) {
+        alertHTML += `
+          <div style="margin-bottom: 12px; font-weight: 600; color: var(--accent); display:flex; align-items:center; gap:6px; font-size:12px;">
+            🌧️ Weather Delay: +${tData.rain_delay} Day(s) Forecasted Rain Delay
+          </div>
+        `;
+      }
+      
+      if (tData.cautions && tData.cautions.length > 0) {
+        alertHTML += `
+          <div style="font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); margin-top: 10px; margin-bottom: 8px;">
+            ⚠️ Actionable Site Advisories
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+        `;
+        tData.cautions.forEach(c => {
+          const bg = c.type === 'danger' ? 'rgba(239,68,68,0.08)' : 'rgba(245,158,11,0.08)';
+          const border = c.type === 'danger' ? '1px solid rgba(239,68,68,0.2)' : '1px solid rgba(245,158,11,0.2)';
+          const titleColor = c.type === 'danger' ? '#f87171' : '#fbbf24';
+          
+          alertHTML += `
+            <div style="background:${bg}; border:${border}; border-radius:6px; padding:10px; display:flex; gap:10px; align-items:start; text-align:left;">
+              <div style="font-size:16px; margin-top:2px;">${c.icon}</div>
+              <div style="flex-grow:1;">
+                <div style="font-size:11.5px; font-weight:700; color:${titleColor}; display:flex; justify-content:between; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <span>${c.title}</span>
+                  <span style="font-size:9.5px; color:var(--text3); font-weight:500; margin-left:auto;">${c.date}</span>
+                </div>
+                <div style="font-size:11px; color:var(--text2); margin-top:4px; line-height:1.4;">${c.message}</div>
+              </div>
+            </div>
+          `;
+        });
+        alertHTML += `</div>`;
+      }
+      
+      if (alertHTML) {
+        wAlert.innerHTML = alertHTML;
+        wAlert.style.display = 'block';
+        wAlert.style.background = 'rgba(255,255,255,0.02)';
+        wAlert.style.border = '1px solid var(--border)';
+        wAlert.style.borderLeft = '3px solid var(--accent)';
+        wAlert.style.borderRadius = '8px';
+        wAlert.style.padding = '14px';
+      } else {
+        wAlert.style.display = 'none';
+      }
+    }
+  } catch(err) {
+    console.error('Timeline forecast error:', err);
+    document.getElementById('client-pred-loader').innerHTML = '<span style="color:var(--red);font-size:12px;">⚠️ Could not load forecast.</span>';
+  }
+
+  // 2. Cost & Material forecast
+  try {
+    const cResp = await fetch(`/api/project/${PROJECT_ID}/cost-summary`);
+    if (!cResp.ok) throw new Error('cost fetch failed: ' + cResp.status);
+    const cData = await cResp.json();
+    // Note: cData.error only set when project not found (404) — don't throw on forecast sub-errors
+    if (!cData.budget && !cData.spent) throw new Error(cData.error || 'No cost data');
+
+    document.getElementById('client-cost-loader').style.display = 'none';
+    const costContent = document.getElementById('client-cost-content');
+    costContent.style.display = 'grid';
+
+    const fmt2 = new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 });
+
+    document.getElementById('client-cost-budget').textContent  = fmt2.format(cData.budget);
+    document.getElementById('client-cost-spent').textContent   = fmt2.format(cData.spent);
+
+    const forecastCost  = cData.forecast ? cData.forecast.forecasted_cost : 0;
+    const expectedTotal = cData.spent + forecastCost;
+    document.getElementById('client-cost-remaining').textContent = fmt2.format(forecastCost);
+    document.getElementById('client-cost-expected').textContent  = fmt2.format(expectedTotal);
+
+    if (cData.forecast) {
+      document.getElementById('client-mat-cement').textContent = cData.forecast.remaining_cement;
+      document.getElementById('client-mat-steel').textContent  = cData.forecast.remaining_steel;
+      document.getElementById('client-mat-sand').textContent   = cData.forecast.remaining_sand;
+      document.getElementById('client-mat-bricks').textContent = cData.forecast.remaining_bricks;
+    }
+
+    const statusBox  = document.getElementById('client-budget-status-box');
+    const statusLbl  = document.getElementById('client-budget-status-lbl');
+    const statusSub  = document.getElementById('client-budget-status-sub');
+    const statusIcon = document.getElementById('client-budget-status-icon');
+    const diff = cData.budget - expectedTotal;
+    if (diff >= 0) {
+      statusBox.style.cssText = 'border-radius:10px; padding:14px; text-align:left; display:flex; align-items:center; gap:12px; transition:all 0.3s; background:rgba(16,185,129,0.08); border:1px solid var(--green);';
+      statusLbl.style.color   = 'var(--green)';
+      statusLbl.textContent   = 'Predicted Budget Saving';
+      statusSub.textContent   = `SmartBuild AI forecasts the project to finish under-budget by ${fmt2.format(diff)}.`;
+      if (statusIcon) {
+        statusIcon.textContent = '🎉';
+        statusIcon.style.background = 'rgba(16,185,129,0.12)';
+        statusIcon.style.color = 'var(--green)';
+      }
+    } else {
+      statusBox.style.cssText = 'border-radius:10px; padding:14px; text-align:left; display:flex; align-items:center; gap:12px; transition:all 0.3s; background:rgba(239,68,68,0.08); border:1px solid var(--red);';
+      statusLbl.style.color   = 'var(--red)';
+      statusLbl.textContent   = 'Predicted Budget Overrun';
+      statusSub.textContent   = `SmartBuild AI forecasts an estimated budget overrun of ${fmt2.format(Math.abs(diff))}.`;
+      if (statusIcon) {
+        statusIcon.textContent = '⚠️';
+        statusIcon.style.background = 'rgba(239,68,68,0.12)';
+        statusIcon.style.color = 'var(--red)';
+      }
+    }
+  } catch(err) {
+    console.error('Cost forecast error:', err);
+    document.getElementById('client-cost-loader').innerHTML = '<span style="color:var(--red);font-size:12px;">⚠️ Could not load forecast.</span>';
+  }
+}
+
+// ── Comments ──────────────────────────────────────────────────
+
+async function loadComments() {
+  const el = document.getElementById('comments-list');
+  if (!el) return;
+  try {
+    const res  = await fetch(`/api/project/${PROJECT_ID}/comments`);
+    const list = await res.json();
+    if (!Array.isArray(list) || !list.length) {
+      el.innerHTML = '<div style="text-align:center;padding:28px;color:var(--text3);">No comments yet. Be the first to post!</div>';
+      return;
+    }
+
+    const roleColors = {
+      client:'rgba(59,130,246,0.1)', admin:'rgba(34,197,94,0.1)',
+      project_manager:'rgba(168,85,247,0.1)', site_engineer:'rgba(20,184,166,0.1)',
+      civil_engineer:'rgba(245,158,11,0.1)'
+    };
+    const textColors = {
+      client:'var(--accent)', admin:'var(--green)',
+      project_manager:'var(--purple)', site_engineer:'var(--teal)',
+      civil_engineer:'var(--orange)'
+    };
+
+    function fmtDate(s) {
+      const d = new Date(s), now = new Date();
+      const diff = Math.floor((now - d) / 60000);
+      if (diff < 1)  return 'just now';
+      if (diff < 60) return diff + 'm ago';
+      if (diff < 1440) return Math.floor(diff/60) + 'h ago';
+      if (diff < 10080) return Math.floor(diff/1440) + 'd ago';
+      return d.toLocaleDateString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric'})
+             +' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+    }
+
+    el.innerHTML = list.map(c => {
+      const isOwn  = c.user_id === CURRENT_USER_ID;
+      const rcolor = roleColors[c.commenter_role] || 'var(--bg4)';
+      const tcolor = textColors[c.commenter_role] || 'var(--text2)';
+      return `
+        <div style="display:flex;gap:12px;padding:12px;background:var(--bg3);
+                    border:1px solid var(--border);border-radius:10px;margin-bottom:10px;"
+             id="comment-${c.id}">
+          <div class="avatar" style="width:34px;height:34px;font-size:12px;flex-shrink:0;background:${rcolor}">
+            ${c.commenter.substring(0,2).toUpperCase()}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap;">
+              <span style="font-size:13px;font-weight:600;">${c.commenter}</span>
+              <span style="font-size:10px;padding:2px 7px;border-radius:10px;
+                background:${rcolor};color:${tcolor}">${c.commenter_role.replace('_',' ')}</span>
+              <span style="font-size:11px;color:var(--text3);">${fmtDate(c.created_at)}</span>
+              ${isOwn ? `
+              <div style="margin-left:auto;display:flex;gap:6px;">
+                <button onclick="editComment(${c.id},'${c.comment.replace(/'/g,"\\'").replace(/\n/g,'\\n')}')"
+                        style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:12px;padding:0 4px;"
+                        title="Edit">✏️</button>
+                <button onclick="deleteComment(${c.id})"
+                        style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:12px;padding:0 4px;"
+                        title="Delete">🗑️</button>
+              </div>` : ''}
+            </div>
+            <p style="font-size:13px;color:var(--text);line-height:1.6;margin:0;"
+               id="comment-text-${c.id}">${c.comment}</p>
+            <div id="edit-box-${c.id}" style="display:none;margin-top:8px;">
+              <textarea id="edit-ta-${c.id}" class="form-textarea" rows="2"
+                        style="font-size:13px;">${c.comment}</textarea>
+              <div style="display:flex;gap:6px;margin-top:6px;">
+                <button class="btn btn-blue btn-sm" onclick="saveComment(${c.id})">Save</button>
+                <button class="btn btn-ghost btn-sm" onclick="cancelEdit(${c.id})">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  } catch(err) {
+    console.error(err);
+    document.getElementById('comments-list').innerHTML =
+      '<div style="text-align:center;padding:24px;color:var(--red);">Error loading comments.</div>';
+  }
+}
+
+function editComment(id, text) {
+  document.getElementById('comment-text-' + id).style.display = 'none';
+  const box = document.getElementById('edit-box-' + id);
+  box.style.display = 'block';
+  document.getElementById('edit-ta-' + id).value = text.replace(/\\n/g,'\n');
+}
+
+function cancelEdit(id) {
+  document.getElementById('comment-text-' + id).style.display = '';
+  document.getElementById('edit-box-' + id).style.display = 'none';
+}
+
+async function saveComment(id) {
+  const text = document.getElementById('edit-ta-' + id).value.trim();
+  if (!text) { showToast('Comment cannot be empty.', 'error'); return; }
+  const res = await fetch(`/api/comment/${id}/update`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ comment: text })
+  });
+  const d = await res.json();
+  if (d.success) { showToast('Comment updated!'); loadComments(); }
+  else showToast(d.error || 'Update failed.', 'error');
+}
+
+async function deleteComment(id) {
+  if (!confirm('Delete this comment?')) return;
+  const res = await fetch(`/api/comment/${id}/delete`, {
+    method:'POST', headers:{'Content-Type':'application/json'}
+  });
+  const d = await res.json();
+  if (d.success) { showToast('Comment deleted.'); loadComments(); }
+  else showToast(d.error || 'Delete failed.', 'error');
+}
+
+// ── Init ──────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  fetchAIInsights();
+  loadComments();
+});
+
+</script>
+{% endblock %}
+{% endblock %}

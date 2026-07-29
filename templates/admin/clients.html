@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Clients — SmartBuild Admin{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% set active = 'clients' %}
+  {% include "admin/_sidebar.html" %}
+  <div class="main-content">
+    <div class="topbar">
+      <div><div class="topbar-title">Client Management</div><div class="topbar-sub">{{ clients_data|length }} registered client(s)</div></div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-client')">+ Add Client</button>
+      </div>
+    </div>
+    <div class="page-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+      <div class="grid-3" style="margin-top:0;">
+        {% for item in clients_data %}
+        {% set c = item.client %}
+        {% set projs = item.projects %}
+        <div class="card" id="client-card-{{ c['id'] }}">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+            <div class="avatar" style="width:44px;height:44px;font-size:15px;flex-shrink:0;">{{ c['name'][:2].upper() }}</div>
+            <div style="flex:1;min-width:0;">
+              <div class="font-heading" style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ c['name'] }}</div>
+              <div style="font-size:12px;color:var(--text2);">{{ c['email'] }}</div>
+            </div>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button class="btn btn-ghost btn-sm" onclick="openEditClient({{ c['id'] }},this)" data-name="{{ c['name'] }}" data-email="{{ c['email'] }}" title="Edit">✏️</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteClient({{ c['id'] }},'{{ c['name'] }}')" title="Delete">🗑️</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+            <div style="background:var(--bg3);border-radius:8px;padding:8px 10px;text-align:center;">
+              <div style="font-family:var(--font2);font-size:16px;font-weight:700;color:var(--accent);">{{ projs|length }}</div>
+              <div style="font-size:10px;color:var(--text3);">Projects</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:8px 10px;text-align:center;">
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--green);">
+                {% if projs %}{{ format_inr(projs|sum(attribute='budget')) }}{% else %}—{% endif %}
+              </div>
+              <div style="font-size:10px;color:var(--text3);">Total Budget</div>
+            </div>
+          </div>
+          {% for p in projs %}
+          <a href="/admin/project/{{ p['id'] }}" style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:6px;text-decoration:none;transition:border-color .15s;" onmouseover="this.style.borderColor='var(--border2)'" onmouseout="this.style.borderColor='var(--border)'">
+            <div style="min-width:0;"><div style="font-size:12px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ p['name'] }}</div>
+            <div style="font-size:10px;color:var(--text3);">{{ p['location'] }} · {{ format_inr(p['budget']) }}</div></div>
+            <span class="pill pill-{{ p['status'] }}" style="font-size:10px;flex-shrink:0;margin-left:8px;">{{ p['status'].replace('_',' ')|title }}</span>
+          </a>
+          {% endfor %}
+          {% if not projs %}<div style="font-size:12px;color:var(--text3);text-align:center;padding:12px;">No projects yet</div>{% endif %}
+          <div style="margin-top:10px;background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.12);border-radius:6px;padding:8px 10px;font-size:11px;color:var(--text2);">
+            Portal: <strong style="color:var(--text);">{{ c['email'] }}</strong>
+          </div>
+        </div>
+        {% endfor %}
+        {% if not clients_data %}
+        <div style="grid-column:span 3;text-align:center;padding:60px;color:var(--text3);">No clients yet. <button onclick="openModal('modal-add-client')" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:14px;">Add first client →</button></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD CLIENT -->
+<div class="modal-overlay" id="modal-add-client">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add New Client</div><button class="modal-close" onclick="closeModal('modal-add-client')">×</button></div>
+    <div class="form-group"><label class="form-label">Company / Client Name *</label><input id="ac-name" class="form-input" placeholder="e.g. Prestige Homes Pvt Ltd"></div>
+    <div class="form-group"><label class="form-label">Email Address *</label><input id="ac-email" class="form-input" type="email" placeholder="client@company.com"></div>
+    <div class="form-group"><label class="form-label">Login Password *</label><input id="ac-pass" class="form-input" type="password" placeholder="Set a secure password"></div>
+    <div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text2);margin-bottom:16px;">
+      Client will use these credentials to log into their portal — view projects, site photos, and post comments.
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="addClient()">Create Client Account</button>
+  </div>
+</div>
+
+<!-- EDIT CLIENT -->
+<div class="modal-overlay" id="modal-edit-client">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Edit Client</div><button class="modal-close" onclick="closeModal('modal-edit-client')">×</button></div>
+    <input type="hidden" id="ec-id">
+    <div class="form-group"><label class="form-label">Name *</label><input id="ec-name" class="form-input"></div>
+    <div class="form-group"><label class="form-label">Email *</label><input id="ec-email" class="form-input" type="email"></div>
+    <div class="form-group"><label class="form-label">New Password <span style="color:var(--text3);font-weight:400">(blank = keep current)</span></label><input id="ec-pass" class="form-input" type="password" placeholder="Leave blank to keep existing"></div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="saveEditClient()">Save Changes</button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+async function addClient() {
+  const name=document.getElementById('ac-name').value.trim();
+  const email=document.getElementById('ac-email').value.trim();
+  const pass=document.getElementById('ac-pass').value;
+  if (!name||!email||!pass){showToast('All fields required.','error');return;}
+  const res=await fetch('/api/admin/client/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
+  const d=await res.json();
+  if(d.success){showToast('Client created!');closeModal('modal-add-client');setTimeout(()=>location.reload(),1000);}
+  else showToast(d.error||'Failed','error');
+}
+function openEditClient(id, btn) {
+  document.getElementById('ec-id').value=id;
+  document.getElementById('ec-name').value=btn.dataset.name;
+  document.getElementById('ec-email').value=btn.dataset.email;
+  document.getElementById('ec-pass').value='';
+  openModal('modal-edit-client');
+}
+async function saveEditClient() {
+  const id=document.getElementById('ec-id').value;
+  const name=document.getElementById('ec-name').value.trim();
+  const email=document.getElementById('ec-email').value.trim();
+  const pass=document.getElementById('ec-pass').value;
+  if(!name||!email){showToast('Name and email required.','error');return;}
+  const payload={name,email};
+  if(pass) payload.password=pass;
+  const res=await fetch(`/api/admin/client/${id}/edit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await res.json();
+  if(d.success){showToast('Client updated!');closeModal('modal-edit-client');setTimeout(()=>location.reload(),1000);}
+  else showToast(d.error||'Failed','error');
+}
+async function deleteClient(id,name) {
+  if(!confirm(`Delete client "${name}"?\nProjects will be reassigned to admin.`))return;
+  const res=await fetch(`/api/admin/client/${id}/delete`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await res.json();
+  if(d.success){showToast('Client deleted.');document.getElementById('client-card-'+id)?.remove();}
+  else showToast('Delete failed','error');
+}
+</script>
+{% endblock %}
+{% endblock %}

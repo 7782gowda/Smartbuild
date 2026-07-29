@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}AI Tools — SmartBuild Admin{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% set active = 'ai' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">AI Intelligence Tools</div>
+        <div class="topbar-sub">ML-powered cost estimation · timeline prediction · risk analysis</div>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Tool selector -->
+      <div style="display:flex;gap:8px;margin-bottom:24px;">
+        <button id="tbtn-cost"     onclick="showAiTool('cost')"
+                class="btn btn-blue btn-sm">🤖 Cost Estimator</button>
+        <button id="tbtn-timeline" onclick="showAiTool('timeline')"
+                class="btn btn-ghost btn-sm">📅 Timeline Predictor</button>
+        <button id="tbtn-risk"     onclick="showAiTool('risk')"
+                class="btn btn-ghost btn-sm">⚠️ Risk Analyser</button>
+      </div>
+
+      <!-- ── COST ESTIMATOR ── -->
+      <div id="tool-cost">
+        <div class="grid-2" style="margin-top:0;align-items:start;">
+
+          <div class="card">
+            <div class="font-heading" style="font-size:15px;margin-bottom:20px;">
+              Project Cost Estimator
+            </div>
+            <div class="form-group">
+              <label class="form-label">Total Floor Area (sq.ft)</label>
+              <input id="c-area" class="form-input" type="number"
+                     value="10000" placeholder="10000">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Project Category</label>
+                <select id="c-category" class="form-select">
+                  <option>Residential</option><option>Commercial</option>
+                  <option>Industrial</option><option>Infrastructure</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Location</label>
+                <select id="c-location" class="form-select">
+                  <option>Bengaluru</option><option>Chennai</option>
+                  <option>Mumbai</option><option>Mysuru</option>
+                  <option>Tumakuru</option><option>Hyderabad</option>
+                  <option>Pune</option><option>Delhi</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Number of Floors</label>
+                <input id="c-floors" class="form-input" type="number" value="5">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Quality Standard</label>
+                <select id="c-quality" class="form-select">
+                  <option>Standard</option>
+                  <option>Premium</option>
+                  <option>Luxury</option>
+                </select>
+              </div>
+            </div>
+            <button id="btn-estimate" class="btn btn-blue"
+                    style="width:100%;justify-content:center;"
+                    onclick="runCostEstimate()">
+              🤖 Get AI Estimate
+            </button>
+          </div>
+
+          <!-- Result panel -->
+          <div id="cost-result" style="display:none;">
+            <div class="ai-card">
+              <div class="ai-card-title">🎯 AI Cost Estimate <span id="cost-model-badge" style="font-size:10px;background:rgba(59,130,246,0.15);color:var(--accent);padding:2px 8px;border-radius:10px;font-weight:500;margin-left:6px;"></span></div>
+              <div class="result-grid">
+                <div class="result-kpi">
+                  <div class="result-kpi-lbl">Estimated Total</div>
+                  <div class="result-kpi-val text-accent" id="r-total">—</div>
+                </div>
+                <div class="result-kpi">
+                  <div class="result-kpi-lbl">Range</div>
+                  <div class="result-kpi-val" id="r-lower"
+                       style="font-size:13px;line-height:1.4;">—</div>
+                  <div style="font-size:11px;color:var(--text3)" id="r-upper"></div>
+                </div>
+                <div class="result-kpi">
+                  <div class="result-kpi-lbl">Per Sq.Ft</div>
+                  <div class="result-kpi-val" id="r-sqft">—</div>
+                </div>
+                <div class="result-kpi">
+                  <div class="result-kpi-lbl">Confidence</div>
+                  <div class="result-kpi-val" style="color:var(--green)" id="r-conf">—</div>
+                </div>
+              </div>
+              <div class="font-heading" style="font-size:13px;margin-bottom:10px;">
+                Cost Breakdown
+              </div>
+              <div class="bar-rows" id="cost-bars"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── TIMELINE PREDICTOR ── -->
+      <div id="tool-timeline" style="display:none;">
+        <div class="grid-2" style="margin-top:0;align-items:start;">
+
+          <div class="card">
+            <div class="font-heading" style="font-size:15px;margin-bottom:20px;">
+              Timeline Predictor
+            </div>
+            <div class="form-group">
+              <label class="form-label">Floor Area (sq.ft)</label>
+              <input id="t-area" class="form-input" type="number" value="8000">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Project Category</label>
+              <select id="t-category" class="form-select">
+                <option>Residential</option><option>Commercial</option>
+                <option>Industrial</option><option>Infrastructure</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Number of Floors</label>
+                <input id="t-floors" class="form-input" type="number" value="4">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Workers on Site</label>
+                <input id="t-workers" class="form-input" type="number" value="80">
+              </div>
+            </div>
+            <button id="btn-timeline" class="btn btn-blue"
+                    style="width:100%;justify-content:center;"
+                    onclick="runTimeline()">
+              📅 Predict Timeline
+            </button>
+          </div>
+
+          <div id="timeline-result" style="display:none;">
+            <div class="ai-card">
+              <div class="ai-card-title">📅 AI Timeline Prediction <span id="tl-model-badge" style="font-size:10px;background:rgba(59,130,246,0.15);color:var(--accent);padding:2px 8px;border-radius:10px;font-weight:500;margin-left:6px;"></span></div>
+              <div class="result-grid">
+                <div class="result-kpi">
+                  <div class="result-kpi-lbl">Estimated</div>
+                  <div class="result-kpi-val text-accent" id="tl-est">—</div>
+                </div>
+                <div class="result-kpi">
+                  <div class="result-kpi-lbl">Optimistic</div>
+                  <div class="result-kpi-val" style="color:var(--green)" id="tl-opt">—</div>
+                </div>
+                <div class="result-kpi">
+                  <div class="result-kpi-lbl">Pessimistic</div>
+                  <div class="result-kpi-val" style="color:var(--red)" id="tl-pess">—</div>
+                </div>
+              </div>
+              <div class="font-heading" style="font-size:13px;margin-bottom:10px;">
+                Phase Breakdown
+              </div>
+              <div class="bar-rows" id="phase-bars"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── RISK ANALYSER ── -->
+      <div id="tool-risk" style="display:none;">
+        <div style="max-width:500px;">
+          <div class="card mb-20">
+            <div class="font-heading" style="font-size:15px;margin-bottom:18px;">
+              AI Risk Analyser
+            </div>
+            <div class="form-group">
+              <label class="form-label">Select Project to Analyse</label>
+              <select id="risk-pid" class="form-select">
+                {% for p in projects %}
+                <option value="{{ p['id'] }}">{{ p['name'] }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <button id="btn-risk" class="btn btn-blue"
+                    style="width:100%;justify-content:center;"
+                    onclick="runRiskAnalysis()">
+              ⚠️ Analyse Risks
+            </button>
+          </div>
+        </div>
+        <div id="risk-result" style="display:none;max-width:680px;"></div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+{% endblock %}

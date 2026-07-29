@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}Material Prices — SmartBuild Admin{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% set active = 'material_prices' %}
+  {% include "admin/_sidebar.html" %}
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Material Price Registry</div>
+        <div class="topbar-sub">Manage unit rates used by AI Cost &amp; Material Forecast</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="saveAllPrices()">💾 Save All Changes</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Info banner -->
+      <div style="background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(168,85,247,0.08));
+                  border:1px solid rgba(59,130,246,0.2);border-radius:12px;padding:14px 18px;
+                  margin-bottom:20px;display:flex;align-items:center;gap:12px;">
+        <span style="font-size:22px;">🤖</span>
+        <div>
+          <div style="font-weight:600;font-size:13px;color:var(--text);">How prices are used</div>
+          <div style="font-size:12px;color:var(--text2);margin-top:2px;">
+            These rates drive the <strong>AI Cost &amp; Material Forecast</strong> shown on every project detail page.
+            Updating them here will immediately affect all future forecasts.
+          </div>
+        </div>
+      </div>
+
+      <!-- Price cards grid -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px;">
+
+        {% set material_info = {
+          'cement':       {'icon':'🏗️', 'label':'Cement',         'desc':'Per 50-kg bag'},
+          'steel':        {'icon':'⚙️', 'label':'Steel',          'desc':'Per metric tonne (MT)'},
+          'sand':         {'icon':'🏖️', 'label':'Sand',           'desc':'Per cubic metre (m³)'},
+          'bricks':       {'icon':'🧱', 'label':'Bricks',         'desc':'Per unit / piece'},
+          'gravel':       {'icon':'🪨', 'label':'Gravel',         'desc':'Per cubic metre (m³)'},
+          'wires':        {'icon':'🔌', 'label':'Electrical Wires','desc':'Per metre'},
+          'pipes':        {'icon':'🔧', 'label':'Pipes',          'desc':'Per metre'},
+          'mechanical':   {'icon':'⚙️', 'label':'Mechanical Fittings','desc':'Per unit'},
+          'binding_wire': {'icon':'🪢', 'label':'Binding Wire',   'desc':'Per kg'},
+          'rcc_mat':      {'icon':'🪣', 'label':'RCC Material',   'desc':'Per bag / batch'},
+          'formwork_mat': {'icon':'🪵', 'label':'Formwork',       'desc':'Per set / sqm'},
+          'labour':       {'icon':'👷', 'label':'Labour',         'desc':'Per worker-day'}
+        } %}
+
+        {% for key, rate in material_rates.items() %}
+          {% set info = material_info.get(key, {'icon':'📦','label': key.replace('_',' ').title(),'desc':'Per unit'}) %}
+          <div class="card" style="position:relative;overflow:hidden;" id="card-{{ key }}">
+            <div style="position:absolute;top:0;right:0;width:60px;height:60px;
+                        background:linear-gradient(135deg,rgba(59,130,246,0.06),transparent);
+                        border-radius:0 0 0 60px;"></div>
+
+            <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;">
+              <div style="font-size:26px;line-height:1;">{{ info.icon }}</div>
+              <div style="flex:1;">
+                <div style="font-weight:600;font-size:14px;color:var(--text);">{{ info.label }}</div>
+                <div style="font-size:11px;color:var(--text3);margin-top:1px;">{{ info.desc }}</div>
+              </div>
+              <div id="saved-badge-{{ key }}" style="display:none;background:rgba(16,185,129,0.12);
+                   color:var(--green);border:1px solid var(--green);padding:2px 8px;border-radius:20px;
+                   font-size:10px;font-weight:600;">✓ Saved</div>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:16px;font-weight:700;color:var(--text3);">₹</span>
+              <input
+                id="price-{{ key }}"
+                type="number"
+                class="form-input"
+                value="{{ rate }}"
+                min="0"
+                step="1"
+                style="font-size:18px;font-weight:700;color:var(--accent);letter-spacing:0.5px;"
+                onchange="markDirty('{{ key }}')"
+                oninput="markDirty('{{ key }}')"
+                placeholder="0"
+              >
+            </div>
+
+            <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+              <span id="dirty-label-{{ key }}" style="font-size:11px;color:var(--orange);display:none;">● Unsaved changes</span>
+              <span></span>
+              <button class="btn btn-ghost btn-sm" style="font-size:11px;"
+                      onclick="saveSinglePrice('{{ key }}')">Save</button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Norms section -->
+      <div class="card" style="margin-bottom:24px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+          <span style="font-size:20px;">📐</span>
+          <div>
+            <div style="font-weight:600;font-size:14px;">Material Norms Per Sqft</div>
+            <div style="font-size:12px;color:var(--text3);margin-top:2px;">
+              These control how much of each material is expected per square foot of construction.
+              Used with unit prices above to calculate the AI forecast.
+            </div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+          {% for key, norm in material_norms.items() %}
+            <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+              <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">
+                {{ key.replace('_',' ').title() }}
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input
+                  id="norm-{{ key }}"
+                  type="number"
+                  class="form-input"
+                  value="{{ norm }}"
+                  min="0"
+                  step="0.001"
+                  style="font-size:14px;font-weight:600;color:var(--text);"
+                  onchange="markNormDirty()"
+                  oninput="markNormDirty()"
+                >
+                <span style="font-size:11px;color:var(--text3);white-space:nowrap;">/ sqft</span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;align-items:center;">
+          <span id="norm-dirty-label" style="font-size:11px;color:var(--orange);display:none;">● Unsaved norm changes</span>
+          <button class="btn btn-blue btn-sm" onclick="saveNorms()">Save Norms</button>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+{% block scripts %}
+<script>
+  const dirtyKeys = new Set();
+
+  function markDirty(key) {
+    dirtyKeys.add(key);
+    const lbl = document.getElementById('dirty-label-' + key);
+    if (lbl) lbl.style.display = 'block';
+    const badge = document.getElementById('saved-badge-' + key);
+    if (badge) badge.style.display = 'none';
+  }
+
+  function markNormDirty() {
+    document.getElementById('norm-dirty-label').style.display = 'inline';
+  }
+
+  async function saveSinglePrice(key) {
+    const val = parseFloat(document.getElementById('price-' + key).value);
+    if (isNaN(val) || val < 0) { showToast('Enter a valid price.', 'error'); return; }
+    const res = await fetch('/api/admin/material-prices/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rates: { [key]: val } })
+    });
+    const d = await res.json();
+    if (d.success) {
+      showToast(key.replace(/_/g,' ') + ' price updated!');
+      dirtyKeys.delete(key);
+      document.getElementById('dirty-label-' + key).style.display = 'none';
+      const badge = document.getElementById('saved-badge-' + key);
+      if (badge) { badge.style.display = 'block'; setTimeout(() => badge.style.display = 'none', 2500); }
+    } else {
+      showToast(d.error || 'Failed to save.', 'error');
+    }
+  }
+
+  async function saveAllPrices() {
+    const rates = {};
+    document.querySelectorAll('[id^="price-"]').forEach(el => {
+      const key = el.id.replace('price-', '');
+      const v = parseFloat(el.value);
+      if (!isNaN(v) && v >= 0) rates[key] = v;
+    });
+    const res = await fetch('/api/admin/material-prices/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rates })
+    });
+    const d = await res.json();
+    if (d.success) {
+      showToast('All material prices saved!');
+      dirtyKeys.clear();
+      document.querySelectorAll('[id^="dirty-label-"]').forEach(el => el.style.display = 'none');
+    } else {
+      showToast(d.error || 'Failed to save.', 'error');
+    }
+  }
+
+  async function saveNorms() {
+    const norms = {};
+    document.querySelectorAll('[id^="norm-"]').forEach(el => {
+      const key = el.id.replace('norm-', '');
+      const v = parseFloat(el.value);
+      if (!isNaN(v) && v >= 0) norms[key] = v;
+    });
+    const res = await fetch('/api/admin/material-prices/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ norms })
+    });
+    const d = await res.json();
+    if (d.success) {
+      showToast('Material norms saved!');
+      document.getElementById('norm-dirty-label').style.display = 'none';
+    } else {
+      showToast(d.error || 'Failed to save.', 'error');
+    }
+  }
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}Projects — SmartBuild Admin{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% set active = 'projects' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">All Projects</div>
+        <div class="topbar-sub">{{ projects|length }} project(s) in portfolio</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-project')">
+          + New Project
+        </button>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <div class="grid-2" style="margin-top:0;">
+        {% for p in projects %}
+        <div class="card card-hoverable" onclick="location.href='/admin/project/{{ p['id'] }}'">
+
+          <!-- Header -->
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+            <div>
+              <div class="font-heading" style="font-size:15px;margin-bottom:3px;">{{ p['name'] }}</div>
+              <div style="font-size:12px;color:var(--text2);">
+                📍 {{ p['location'] }} &nbsp;·&nbsp; {{ p['category'] }}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="pill pill-{{ p['status'] }}">
+                {{ p['status'].replace('_',' ')|title }}
+              </span>
+              <button class="btn btn-danger btn-xs" onclick="event.stopPropagation(); deleteProject({{ p['id'] }}, '{{ p['name']|replace("'", "\\'") }}')" style="padding: 4px 8px; border-radius: 6px; font-size: 11px;" title="Delete Project">🗑️</button>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <p style="font-size:12px;color:var(--text2);margin-bottom:14px;
+                    min-height:36px;line-height:1.6;">
+            {{ p['description'] or 'No description provided.' }}
+          </p>
+
+          <!-- Mini KPIs -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;">
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--accent);">
+                {{ format_inr(p['budget']) }}
+              </div>
+              <div style="font-size:10px;color:var(--text3);">Budget</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;
+                          color:{% if p['spent']>p['budget'] %}var(--red){% else %}var(--orange){% endif %}">
+                {{ format_inr(p['spent']) }}
+              </div>
+              <div style="font-size:10px;color:var(--text3);">Spent</div>
+            </div>
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+              <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--green);">
+                {{ p['progress'] }}%
+              </div>
+              <div style="font-size:10px;color:var(--text3);">Progress</div>
+            </div>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="progress-track">
+            <div class="progress-fill" data-w="{{ p['progress'] }}"
+                 style="background:{% if p['status']=='on_track' %}var(--green)
+                                   {% elif p['status']=='at_risk' %}var(--orange)
+                                   {% else %}var(--red){% endif %};width:0%;">
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div style="display:flex;justify-content:space-between;
+                      font-size:11px;color:var(--text3);margin-top:10px;">
+            <span>Client: <strong style="color:var(--text2);">{{ p['client_name'] }}</strong></span>
+            <span>{{ p['start_date'] }} → {{ p['planned_end'] }}</span>
+          </div>
+        </div>
+        {% endfor %}
+
+        {% if not projects %}
+        <div style="grid-column:span 2;text-align:center;padding:60px;color:var(--text3);">
+          No projects yet.
+          <button onclick="openModal('modal-add-project')"
+                  style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:14px;">
+            Add your first project →
+          </button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PROJECT MODAL -->
+<div class="modal-overlay" id="modal-add-project">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add New Project</div>
+      <button class="modal-close" onclick="closeModal('modal-add-project')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Project Name</label>
+      <input id="p-name" class="form-input" placeholder="e.g. Whitefield Tower Phase 1">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Client</label>
+      <select id="p-client" class="form-select">
+        {% for c in clients %}
+        <option value="{{ c['id'] }}">{{ c['name'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Total Sqft *</label>
+        <input id="p-sqft" class="form-input" type="number" placeholder="e.g. 5000" oninput="predictBudget()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Number of Floors *</label>
+        <input id="p-floors" class="form-input" type="number" value="1" placeholder="e.g. 1" oninput="predictBudget()">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Quality Standard *</label>
+        <select id="p-quality" class="form-select" onchange="predictBudget()">
+          <option value="Basic">Basic (₹1,500/sqft)</option>
+          <option value="Standard" selected>Standard (₹2,000/sqft)</option>
+          <option value="Premium">Premium (₹3,000/sqft)</option>
+          <option value="Luxury">Luxury (₹4,500/sqft)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select id="p-category" class="form-select" onchange="predictBudget()">
+          <option>Commercial</option>
+          <option selected>Residential</option>
+          <option>Infrastructure</option>
+          <option>Industrial</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Location *</label>
+        <input id="p-location" class="form-input" placeholder="e.g. Bengaluru" oninput="predictBudget()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Budget (₹) *</label>
+        <div style="position:relative; display:flex; align-items:center;">
+          <input id="p-budget" class="form-input" type="number" placeholder="10000000" style="width:100%;">
+          <span id="ai-predict-badge" style="position:absolute; right:10px; background:rgba(34,197,94,0.2); color:var(--green); font-size:10px; padding:2px 6px; border-radius:4px; font-weight:600; display:none; pointer-events:none;">✨ AI Estimated</span>
+        </div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start Date</label>
+        <input id="p-start" type="date" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">End Date</label>
+        <input id="p-end" type="date" class="form-input">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea id="p-desc" class="form-textarea"></textarea>
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;"
+            onclick="submitProject()">Create Project</button>
+  </div>
+</div>
+{% endblock %}

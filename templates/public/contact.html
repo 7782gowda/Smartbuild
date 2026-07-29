@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Contact — SmartBuild{% endblock %}
+{% block body %}
+<nav class="nav">
+  <a href="/" class="nav-logo">🏗️ Smart<span class="accent">Build</span></a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/services">Services</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/brochures">Brochures</a>
+    <a href="/estimate">Free Estimate</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/login" class="btn-nav-primary">Login →</a>
+  </div>
+</nav>
+
+<section style="padding:120px 5% 60px; max-width: 1200px; margin: 0 auto;">
+  <div style="text-align:center;max-width:600px;margin:0 auto 40px;">
+    <p class="section-label">Get In Touch</p>
+    <h1 class="section-title">Contact Us</h1>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+        <div style="max-width:800px;margin:0 auto 24px;padding:12px 20px;border-radius:8px;background:{% if cat == 'success' %}rgba(16,185,129,0.12){% else %}rgba(239,68,68,0.12){% endif %};border:1px solid {% if cat == 'success' %}#10b981{% else %}#ef4444{% endif %};color:{% if cat == 'success' %}#10b981{% else %}#ef4444{% endif %};font-size:14px;font-weight:500;text-align:center;">
+          {{ msg }}
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:40px; margin-top:36px;">
+    <!-- Left Column: Corporate Headquarters -->
+    <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; height:100%;">
+      <div>
+        <div class="feature-title" style="margin-bottom:24px; color:var(--accent); font-size:18px; font-weight:600;">Corporate Headquarters</div>
+        <div style="display:flex;flex-direction:column;gap:20px;font-size:13.5px;">
+          
+          <div style="display:flex;gap:16px;align-items:start;">
+            <div style="font-size:20px;color:var(--accent);background:rgba(59,130,246,0.1);padding:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">📍</div>
+            <div>
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:4px;">Office Address</div>
+              <div style="color:var(--text);font-weight:500;line-height:1.6;">4th Floor, Tech Hub, Bengaluru, Karnataka, 560001</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:16px;align-items:start;">
+            <div style="font-size:20px;color:var(--accent);background:rgba(59,130,246,0.1);padding:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">✉️</div>
+            <div>
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:4px;">Email Inquiries</div>
+              <div style="color:var(--text);font-weight:500;line-height:1.6;">info@smartbuild.com</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:16px;align-items:start;">
+            <div style="font-size:20px;color:var(--accent);background:rgba(59,130,246,0.1);padding:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">📞</div>
+            <div>
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:4px;">Phone Line</div>
+              <div style="color:var(--text);font-weight:500;line-height:1.6;">+91 98765 43210</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:16px;align-items:start;">
+            <div style="font-size:20px;color:var(--accent);background:rgba(59,130,246,0.1);padding:8px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">🕒</div>
+            <div>
+              <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;font-weight:600;margin-bottom:4px;">Operating Hours</div>
+              <div style="color:var(--text);font-weight:500;line-height:1.6;">Monday - Saturday: 9:00 AM - 6:00 PM</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Inquiry & Request Callback Form -->
+    <div class="card">
+      <div class="feature-title" style="margin-bottom:12px; color:var(--accent); font-size:18px; font-weight:600;">Request a Call Back</div>
+      <p style="font-size:13px; color:var(--text2); margin-bottom:24px; line-height:1.5;">Fill out your details below and our corporate receptionist will contact you shortly to plan your project.</p>
+      
+      <form action="/contact" method="POST" style="display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <label style="display:block; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; font-weight:600; margin-bottom:6px;">Full Name *</label>
+          <input type="text" name="name" required placeholder="e.g. Rahul Sharma" style="width:100%; padding:10px 14px; background:var(--bg3); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13.5px; outline:none; transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div>
+            <label style="display:block; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; font-weight:600; margin-bottom:6px;">Phone Number *</label>
+            <input type="tel" name="phone" required placeholder="e.g. +91 98765 43210" style="width:100%; padding:10px 14px; background:var(--bg3); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13.5px; outline:none; transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+          </div>
+          <div>
+            <label style="display:block; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; font-weight:600; margin-bottom:6px;">Email Address</label>
+            <input type="email" name="email" placeholder="e.g. rahul@example.com" style="width:100%; padding:10px 14px; background:var(--bg3); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13.5px; outline:none; transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+          </div>
+        </div>
+
+        <div>
+          <label style="display:block; font-size:11px; color:var(--text3); text-transform:uppercase; letter-spacing:1px; font-weight:600; margin-bottom:6px;">Project Details / Message</label>
+          <textarea name="message" placeholder="e.g. I am looking to construct a 3,500 sq.ft custom villa in Bengaluru..." rows="4" style="width:100%; padding:10px 14px; background:var(--bg3); border:1px solid var(--border); border-radius:8px; color:var(--text); font-size:13.5px; outline:none; font-family:var(--font1); resize:vertical; transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:12px; font-weight:600; letter-spacing:0.5px; text-transform:uppercase; font-size:12px; margin-top:8px;">Submit Inquiry 🚀</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">🏗️ SmartBuild</div>
+      <p class="footer-desc">
+        Premium Construction Engineering Company.<br>
+        Constructing custom homes, villas, and commercial spaces.<br>
+        Powered by AI-driven project intelligence.
+      </p>
+    </div>
+    <div>
+      <div class="footer-heading">Platform</div>
+      <ul class="footer-links">
+        <li><a href="/services">Services</a></li>
+        <li><a href="/login">Admin Login</a></li>
+        <li><a href="/login">Client Portal</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Company</div>
+      <ul class="footer-links">
+        <li><a href="/about">About Us</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Tech Stack</div>
+      <ul class="footer-links">
+        <li><a href="#">Flask · Python</a></li>
+        <li><a href="#">SQLite / PostgreSQL</a></li>
+        <li><a href="#">Scikit-learn · NumPy</a></li>
+        <li><a href="#">Chart.js · JS</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025–26 SmartBuild. All rights reserved.</span>
+    <span>Sleek · Secure · Intelligent</span>
+  </div>
+</footer>
+{% endblock %}

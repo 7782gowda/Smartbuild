@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Risk Register — Project Manager{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <div class="sidebar">
+    <a href="/pm/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">⚠️</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Project Manager</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <div class="nav-section">My Work</div>
+      <a href="/pm/dashboard" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        My Projects
+      </a>
+      <a href="/pm/expenses" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M2 14L6 10 9 12 14 2"/></svg>
+        Expenses
+      </a>
+      <a href="/pm/risks" class="nav-item active">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M8 2L15 14H1L8 2z"/><line x1="8" y1="7" x2="8" y2="10"/></svg>
+        Risk Register
+      </a>
+      <a href="/pm/ai-tools" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+        AI Tools
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() if user else 'PM' }}</div>
+        <div><div class="user-name">{{ user.name if user else '' }}</div><div class="user-role-lbl">Project Manager</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div><div class="topbar-title">Risk Register</div><div class="topbar-sub">Identify and manage project risks</div></div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-risk')">+ Add Risk</button>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <!-- Risk Summary -->
+      {% set high = risks|selectattr('severity','eq','high')|list %}
+      {% set medium = risks|selectattr('severity','eq','medium')|list %}
+      {% set low = risks|selectattr('severity','eq','low')|list %}
+      <div class="grid-4 mb-20">
+        <div class="kpi-card">
+          <div class="kpi-label">High Severity</div>
+          <div class="kpi-value delta-down">{{ high|length }}</div>
+          <div class="kpi-sub">Critical risks</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Medium Severity</div>
+          <div class="kpi-value delta-warn">{{ medium|length }}</div>
+          <div class="kpi-sub">Needs attention</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Low Severity</div>
+          <div class="kpi-value" style="color:var(--green)">{{ low|length }}</div>
+          <div class="kpi-sub">Monitor closely</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Risks</div>
+          <div class="kpi-value">{{ risks|length }}</div>
+          <div class="kpi-sub">All projects</div>
+        </div>
+      </div>
+
+      <!-- Filter -->
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;">
+        <span style="font-size:12px;color:var(--text3);">Filter:</span>
+        <button class="btn btn-blue btn-sm" onclick="filterRisks('all')">All</button>
+        <button class="btn btn-ghost btn-sm" onclick="filterRisks('high')">High</button>
+        <button class="btn btn-ghost btn-sm" onclick="filterRisks('medium')">Medium</button>
+        <button class="btn btn-ghost btn-sm" onclick="filterRisks('low')">Low</button>
+      </div>
+
+      <!-- Risks List -->
+      <div id="risks-container">
+        {% for risk in risks %}
+        <div class="card" style="margin-bottom:12px;" data-severity="{{ risk['severity'] }}" class="risk-card">
+          <div style="display:flex;justify-content:space-between;align-items:start;">
+            <div style="flex:1;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                <span style="font-size:11px;padding:4px 10px;border-radius:10px;font-weight:600;
+                  background:{% if risk['severity']=='high' %}rgba(239,68,68,0.1);color:var(--red)
+                           {% elif risk['severity']=='medium' %}rgba(245,158,11,0.1);color:var(--orange)
+                           {% else %}rgba(34,197,94,0.1);color:var(--green){% endif %}">
+                  {{ risk['severity']|upper }}
+                </span>
+                <span style="font-size:11px;padding:4px 10px;border-radius:10px;background:var(--bg3);color:var(--text2)">
+                  {{ risk['project_name'] }}
+                </span>
+              </div>
+              <h3 style="margin:8px 0;font-size:14px;font-weight:600;">{{ risk['title'] }}</h3>
+              <p style="margin:6px 0;font-size:13px;color:var(--text2);">{{ risk['description'] }}</p>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0;">
+                <div>
+                  <span style="font-size:11px;color:var(--text3);">Probability:</span>
+                  <div class="progress-track" style="height:6px;margin-top:4px;">
+                    <div class="progress-fill" style="width:{{ risk['probability'] }}%;background:var(--orange)"></div>
+                  </div>
+                  <span style="font-size:10px;color:var(--text3);">{{ risk['probability'] }}%</span>
+                </div>
+                <div>
+                  <span style="font-size:11px;color:var(--text3);">Impact:</span>
+                  <div class="progress-track" style="height:6px;margin-top:4px;">
+                    <div class="progress-fill" style="width:{{ risk['impact'] }}%;background:var(--red)"></div>
+                  </div>
+                  <span style="font-size:10px;color:var(--text3);">{{ risk['impact'] }}%</span>
+                </div>
+              </div>
+              <p style="margin:6px 0;font-size:13px;color:var(--text2);"><strong>Mitigation:</strong> {{ risk['mitigation'] }}</p>
+            </div>
+            <div style="display:flex;gap:6px;margin-left:12px;">
+              <button onclick="editRisk({{ risk['id'] }}, {{ risk|tojson|safe }})" class="btn btn-ghost btn-sm" title="Edit">✏️</button>
+              <button onclick="deleteRisk({{ risk['id'] }})" class="btn btn-ghost btn-sm" title="Delete">🗑️</button>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Risk Modal -->
+<div class="modal-overlay" id="modal-add-risk">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add Risk</div>
+      <button class="modal-close" onclick="closeModal('modal-add-risk')">×</button>
+    </div>
+    <input type="hidden" id="r-id">
+    <div class="form-group">
+      <label class="form-label">Project</label>
+      <select id="r-project" class="form-select">
+        {% for p in projects %}
+        <option value="{{ p['id'] }}">{{ p['name'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Risk Title</label>
+      <input id="r-title" class="form-input" placeholder="Brief risk description">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Severity</label>
+        <select id="r-severity" class="form-select">
+          <option>high</option><option>medium</option><option>low</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Probability (%)</label>
+        <input id="r-probability" class="form-input" type="number" min="0" max="100" value="50">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Impact (%)</label>
+      <input id="r-impact" class="form-input" type="number" min="0" max="100" value="50">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <textarea id="r-description" class="form-textarea" rows="3" placeholder="Detailed risk description"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mitigation Strategy</label>
+      <textarea id="r-mitigation" class="form-textarea" rows="3" placeholder="How to mitigate this risk"></textarea>
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="submitRisk()">Save Risk</button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+  function filterRisks(severity) {
+    document.querySelectorAll('.risk-card').forEach(card => {
+      if (severity === 'all' || card.dataset.severity === severity) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+
+  function editRisk(id, riskObj) {
+    document.getElementById('modal-title').textContent = 'Edit Risk';
+    document.getElementById('r-id').value = id;
+    document.getElementById('r-project').value = riskObj.project_id;
+    document.getElementById('r-title').value = riskObj.title;
+    document.getElementById('r-severity').value = riskObj.severity;
+    document.getElementById('r-probability').value = riskObj.probability;
+    document.getElementById('r-impact').value = riskObj.impact;
+    document.getElementById('r-description').value = riskObj.description;
+    document.getElementById('r-mitigation').value = riskObj.mitigation;
+    openModal('modal-add-risk');
+  }
+
+  async function submitRisk() {
+    const id = document.getElementById('r-id').value;
+    const data = {
+      project_id: parseInt(document.getElementById('r-project').value),
+      title: document.getElementById('r-title').value,
+      severity: document.getElementById('r-severity').value,
+      probability: parseInt(document.getElementById('r-probability').value),
+      impact: parseInt(document.getElementById('r-impact').value),
+      description: document.getElementById('r-description').value,
+      mitigation: document.getElementById('r-mitigation').value
+    };
+
+    if (!data.project_id || !data.title || !data.description) {
+      showToast('Please fill all required fields.', 'error');
+      return;
+    }
+
+    const url = id ? `/api/risk/${id}/update` : `/api/risk/add`;
+    const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+    const d = await res.json();
+
+    if (d.success) {
+      showToast(id ? 'Risk updated!' : 'Risk added!');
+      closeModal('modal-add-risk');
+      location.reload();
+    } else {
+      showToast(d.error || 'Error saving risk.', 'error');
+    }
+  }
+
+  async function deleteRisk(id) {
+    if (!confirm('Delete this risk?')) return;
+    const res = await fetch(`/api/risk/${id}/delete`, { method: 'POST' });
+    const d = await res.json();
+    if (d.success) {
+      showToast('Risk deleted!');
+      location.reload();
+    } else {
+      showToast(d.error || 'Error deleting risk.', 'error');
+    }
+  }
+</script>
+{% endblock %}
+
+{% endblock %}

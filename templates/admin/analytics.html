@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+{% block title %}Analytics — SmartBuild{% endblock %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  {% set active = 'analytics' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Analytics &amp; Reports</div>
+        <div class="topbar-sub">Portfolio performance · Cost analysis · Progress tracking</div>
+      </div>
+      <div class="topbar-right">
+        <!-- Project filter -->
+        <select id="project-filter" class="form-select" style="width:220px;padding:6px 10px;font-size:12px;"
+                onchange="loadProjectCharts(this.value)">
+          <option value="">— Portfolio View —</option>
+          {% for p in projects %}
+          <option value="{{ p['id'] }}">{{ p['name'] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ── SUMMARY KPIs ── -->
+      <div class="grid-4 mb-20" id="kpi-row">
+        {% set total_b = projects|sum(attribute='budget') %}
+        {% set total_s = projects|sum(attribute='spent')  %}
+        {% set avg_p   = (projects|sum(attribute='progress') / projects|length)|round|int if projects else 0 %}
+        <div class="kpi-card">
+          <div class="kpi-label">Total Portfolio Budget</div>
+          <div class="kpi-value text-accent">{{ format_inr(total_b) }}</div>
+          <div class="kpi-sub">{{ projects|length }} projects</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Expenditure</div>
+          <div class="kpi-value {% if total_s > total_b %}delta-down{% else %}delta-warn{% endif %}">
+            {{ format_inr(total_s) }}
+          </div>
+          <div class="kpi-sub">{{ "%.1f"|format(total_s/total_b*100 if total_b else 0) }}% utilised</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg Completion</div>
+          <div class="kpi-value" style="color:var(--green)">{{ avg_p }}%</div>
+          <div class="kpi-sub">Portfolio average</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cost Variance</div>
+          {% set variance = total_s - total_b %}
+          <div class="kpi-value {% if variance > 0 %}delta-down{% else %}delta-up{% endif %}">
+            {% if variance > 0 %}+{% endif %}{{ format_inr(variance|abs) }}
+          </div>
+          <div class="kpi-sub">{% if variance > 0 %}Over budget{% else %}Under budget{% endif %}</div>
+        </div>
+      </div>
+
+      <!-- ── ROW 1: Budget vs Spent + Status Donut ── -->
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;">
+
+        <!-- Budget vs Spent bar chart -->
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+            <div class="font-heading" style="font-size:14px;">Budget vs Expenditure</div>
+            <div style="display:flex;gap:12px;font-size:11px;color:var(--text2);">
+              <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#3b82f6;display:inline-block;"></span>Budget</span>
+              <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#f59e0b;display:inline-block;"></span>Spent</span>
+            </div>
+          </div>
+          <div style="position:relative;height:240px;">
+            <canvas id="chart-budget"></canvas>
+          </div>
+        </div>
+
+        <!-- Status donut -->
+        <div class="card">
+          <div class="font-heading" style="font-size:14px;margin-bottom:14px;">Project Status</div>
+          <div style="position:relative;height:160px;">
+            <canvas id="chart-status"></canvas>
+          </div>
+          <div id="status-legend" style="display:flex;flex-direction:column;gap:6px;margin-top:12px;font-size:12px;"></div>
+        </div>
+
+      </div>
+
+      <!-- ── ROW 2: Progress bars + Monthly expenses ── -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+        <!-- Progress horizontal bars -->
+        <div class="card">
+          <div class="font-heading" style="font-size:14px;margin-bottom:14px;">Project Completion (%)</div>
+          <div style="position:relative;height:220px;">
+            <canvas id="chart-progress"></canvas>
+          </div>
+        </div>
+
+        <!-- Monthly expenses line -->
+        <div class="card">
+          <div class="font-heading" style="font-size:14px;margin-bottom:14px;">Monthly Expenditure (₹L)</div>
+          <div style="position:relative;height:220px;">
+            <canvas id="chart-monthly"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── ROW 3: Expense by category + Category distribution ── -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+
+        <!-- Expense by category -->
+        <div class="card">
+          <div class="font-heading" style="font-size:14px;margin-bottom:14px;">Expense by Category (₹L)</div>
+          <div style="position:relative;height:220px;">
+            <canvas id="chart-exp-cat"></canvas>
+          </div>
+        </div>
+
+        <!-- Project category pie -->
+        <div class="card">
+          <div class="font-heading" style="font-size:14px;margin-bottom:14px;">Projects by Category</div>
+          <div style="position:relative;height:160px;">
+            <canvas id="chart-cat-dist"></canvas>
+          </div>
+          <div id="cat-legend" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:11px;"></div>
+        </div>
+
+      </div>
+
+      <!-- ── PROJECT DRILL-DOWN ── -->
+      <div id="project-drilldown" style="display:none;">
+        <div style="font-family:var(--font2);font-size:16px;font-weight:600;
+                    margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+          Project Detail Charts
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;">
+          <div class="card">
+            <div class="font-heading" style="font-size:13px;margin-bottom:12px;">Task Status</div>
+            <div style="position:relative;height:180px;"><canvas id="chart-task-status"></canvas></div>
+          </div>
+          <div class="card" style="grid-column:span 2;">
+            <div class="font-heading" style="font-size:13px;margin-bottom:12px;">Task Progress (%)</div>
+            <div style="position:relative;height:180px;"><canvas id="chart-task-prog"></canvas></div>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="font-heading" style="font-size:13px;margin-bottom:12px;">Expenditure by Category (₹L)</div>
+          <div style="position:relative;height:180px;"><canvas id="chart-proj-exp"></canvas></div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-content -->
+</div><!-- /app-shell -->
+
+{% block scripts %}
+<script>
+// ── COLOUR PALETTE ──────────────────────────────
+const COLOURS = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#6366f1','#14b8a6','#a855f7','#f97316'];
+const STATUS_COLOURS = { on_track:'#22c55e', at_risk:'#f59e0b', delayed:'#ef4444', complete:'#3b82f6' };
+const isDark = true; // our theme is always dark
+
+// ── CHART DEFAULTS ───────────────────────────────
+Chart.defaults.color          = '#8892a4';
+Chart.defaults.borderColor    = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family    = 'Inter, sans-serif';
+Chart.defaults.font.size      = 12;
+
+let charts = {};
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+// ── PORTFOLIO CHARTS ─────────────────────────────
+async function loadPortfolioCharts() {
+  const res  = await fetch('/api/charts/portfolio');
+  const data = await res.json();
+
+  // 1. Budget vs Spent grouped bar
+  destroyChart('budget');
+  charts['budget'] = new Chart(document.getElementById('chart-budget'), {
+    type: 'bar',
+    data: {
+      labels: data.budget_vs_spent.labels.map(l => l.length > 18 ? l.slice(0,16)+'…' : l),
+      datasets: [
+        { label:'Budget (₹L)', data: data.budget_vs_spent.budget,
+          backgroundColor:'rgba(59,130,246,0.75)', borderRadius:6, borderSkipped:false },
+        { label:'Spent (₹L)',  data: data.budget_vs_spent.spent,
+          backgroundColor:'rgba(245,158,11,0.75)',  borderRadius:6, borderSkipped:false },
+      ]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ display:false } }, y:{ grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback: v => '₹'+v+'L' } } }
+    }
+  });
+
+  // 2. Status donut
+  destroyChart('status');
+  const sLabels = data.status_dist.labels;
+  const sColours = sLabels.map(l => STATUS_COLOURS[l] || '#888');
+  charts['status'] = new Chart(document.getElementById('chart-status'), {
+    type: 'doughnut',
+    data: { labels: sLabels, datasets:[{ data: data.status_dist.values, backgroundColor: sColours, borderWidth:2, borderColor:'#161b27', hoverOffset:4 }] },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'68%', plugins:{ legend:{ display:false } } }
+  });
+  // Custom legend
+  const legend = document.getElementById('status-legend');
+  legend.innerHTML = sLabels.map((l,i) =>
+    `<div style="display:flex;align-items:center;gap:6px;">
+       <div style="width:10px;height:10px;border-radius:2px;background:${sColours[i]};flex-shrink:0;"></div>
+       <span style="flex:1;color:var(--text2)">${l.replace('_',' ')}</span>
+       <strong>${data.status_dist.values[i]}</strong>
+     </div>`).join('');
+
+  // 3. Progress horizontal bar
+  destroyChart('progress');
+  charts['progress'] = new Chart(document.getElementById('chart-progress'), {
+    type: 'bar',
+    data: {
+      labels: data.progress.labels.map(l => l.length > 20 ? l.slice(0,18)+'…' : l),
+      datasets:[{ label:'Completion %', data: data.progress.values,
+        backgroundColor: data.progress.values.map(v => v>=70?'rgba(34,197,94,0.75)': v>=40?'rgba(59,130,246,0.75)':'rgba(245,158,11,0.75)'),
+        borderRadius:6, borderSkipped:false }]
+    },
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ max:100, grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback: v => v+'%' } }, y:{ grid:{ display:false } } }
+    }
+  });
+
+  // 4. Monthly expenditure line
+  destroyChart('monthly');
+  charts['monthly'] = new Chart(document.getElementById('chart-monthly'), {
+    type: 'line',
+    data: {
+      labels: data.monthly_exp.labels,
+      datasets:[{ label:'₹ Lakhs', data: data.monthly_exp.values,
+        borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.08)',
+        borderWidth:2, fill:true, tension:0.4, pointBackgroundColor:'#3b82f6', pointRadius:4 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ display:false } }, y:{ grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback: v => '₹'+v+'L' } } }
+    }
+  });
+
+  // 5. Expense by category horizontal bar
+  destroyChart('exp-cat');
+  charts['exp-cat'] = new Chart(document.getElementById('chart-exp-cat'), {
+    type: 'bar',
+    data: {
+      labels: data.cat_exp.labels,
+      datasets:[{ label:'₹L', data: data.cat_exp.values,
+        backgroundColor: COLOURS.slice(0, data.cat_exp.labels.length).map(c => c + 'bf'),
+        borderRadius:6, borderSkipped:false }]
+    },
+    options: { indexAxis:'y', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback: v => '₹'+v+'L' } }, y:{ grid:{ display:false } } }
+    }
+  });
+
+  // 6. Project category doughnut
+  destroyChart('cat-dist');
+  charts['cat-dist'] = new Chart(document.getElementById('chart-cat-dist'), {
+    type: 'doughnut',
+    data: {
+      labels: data.cat_dist.labels,
+      datasets:[{ data: data.cat_dist.values,
+        backgroundColor: COLOURS.slice(0, data.cat_dist.labels.length),
+        borderWidth:2, borderColor:'#161b27', hoverOffset:4 }]
+    },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'60%', plugins:{ legend:{ display:false } } }
+  });
+  const catLeg = document.getElementById('cat-legend');
+  catLeg.innerHTML = data.cat_dist.labels.map((l,i) =>
+    `<div style="display:flex;align-items:center;gap:5px;background:var(--bg3);
+                  padding:4px 8px;border-radius:6px;">
+       <div style="width:8px;height:8px;border-radius:2px;background:${COLOURS[i]};flex-shrink:0;"></div>
+       <span style="color:var(--text2)">${l}</span>
+       <strong style="margin-left:4px">${data.cat_dist.values[i]}</strong>
+     </div>`).join('');
+}
+
+// ── PROJECT DRILL-DOWN CHARTS ────────────────────
+async function loadProjectCharts(pid) {
+  const dd = document.getElementById('project-drilldown');
+  if (!pid) { dd.style.display='none'; loadPortfolioCharts(); return; }
+
+  dd.style.display = 'block';
+  dd.scrollIntoView({ behavior:'smooth', block:'start' });
+
+  const res  = await fetch('/api/charts/project/' + pid);
+  const data = await res.json();
+
+  // Task status donut
+  destroyChart('task-status');
+  const ts = data.task_status;
+  const tsColours = ts.labels.map(l => STATUS_COLOURS[l] || '#888');
+  charts['task-status'] = new Chart(document.getElementById('chart-task-status'), {
+    type: 'doughnut',
+    data: { labels: ts.labels.map(l => l.replace('_',' ')),
+            datasets:[{ data: ts.values, backgroundColor: tsColours, borderWidth:2, borderColor:'#161b27' }] },
+    options: { responsive:true, maintainAspectRatio:false, cutout:'60%',
+      plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, padding:8 } } } }
+  });
+
+  // Task progress bar
+  destroyChart('task-prog');
+  charts['task-prog'] = new Chart(document.getElementById('chart-task-prog'), {
+    type: 'bar',
+    data: {
+      labels: data.task_progress.labels.map(l => l.length>14 ? l.slice(0,12)+'…' : l),
+      datasets:[{ label:'Progress %', data: data.task_progress.values,
+        backgroundColor: data.task_progress.values.map(v => v===100?'rgba(34,197,94,0.8)': v>50?'rgba(59,130,246,0.8)':'rgba(245,158,11,0.8)'),
+        borderRadius:6, borderSkipped:false }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ display:false } }, y:{ max:100, grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback: v => v+'%' } } }
+    }
+  });
+
+  // Project expense by category
+  destroyChart('proj-exp');
+  charts['proj-exp'] = new Chart(document.getElementById('chart-proj-exp'), {
+    type: 'bar',
+    data: {
+      labels: data.expense_cat.labels,
+      datasets:[{ label:'₹ Lakhs', data: data.expense_cat.values,
+        backgroundColor: COLOURS.slice(0, data.expense_cat.labels.length).map(c => c+'bf'),
+        borderRadius:6, borderSkipped:false }]
+    },
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid:{ display:false } }, y:{ grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback: v => '₹'+v+'L' } } }
+    }
+  });
+}
+
+// Load portfolio charts on page load
+document.addEventListener('DOMContentLoaded', loadPortfolioCharts);
+</script>
+{% endblock %}
+{% endblock %}

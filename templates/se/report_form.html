@@ -1,0 +1,487 @@
+{% extends "base.html" %}
+{% block title %}Daily Report — {{ project['name'] }}{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <div class="sidebar">
+    <a href="/se/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">📋</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Site Engineer</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <div class="nav-section">My Work</div>
+      <a href="/se/dashboard" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        Dashboard
+      </a>
+      <a href="/se/project/{{ project['id'] }}" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="1" y="4" width="14" height="10" rx="1.5"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/></svg>
+        Upload Photos
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() if user else 'SE' }}</div>
+        <div><div class="user-name">{{ user.name if user else '' }}</div><div class="user-role-lbl">Site Engineer</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Daily Site Report</div>
+        <div class="topbar-sub">{{ project['name'] }}</div>
+      </div>
+      <div class="topbar-right">
+        <a href="/se/project/{{ project['id'] }}" class="btn btn-ghost btn-sm">📷 Upload Photos</a>
+        <a href="/se/dashboard" class="btn btn-ghost btn-sm">← Back</a>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+
+      <!-- Submit new report form -->
+      <form method="POST" action="/se/report/{{ project['id'] }}/submit"
+            enctype="multipart/form-data">
+        <div class="card mb-20">
+          <div style="font-family:var(--font2);font-size:15px;font-weight:600;margin-bottom:20px;">
+            📋 Submit Today's Report
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Report Date *</label>
+              <input name="report_date" type="date" class="form-input"
+                     value="{{ today }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Weather Conditions</label>
+              <select name="weather" class="form-select">
+                <option>Clear / Sunny</option>
+                <option>Partly Cloudy</option>
+                <option>Overcast</option>
+                <option>Light Rain</option>
+                <option>Heavy Rain</option>
+                <option>Hot &amp; Humid</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Related Task</label>
+              <select name="task_id" class="form-select">
+                <option value="">-- General Project Work --</option>
+                {% for t in tasks %}
+                <option value="{{ t['id'] }}">{{ t['name'] }} ({{ t['progress'] }}% done)</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Task Progress (Cumulative sqft completed)</label>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <input id="task-progress-slider" type="range" class="task-slider"
+                       min="0" max="100" step="1" value="0" disabled>
+                <div style="min-width:150px;font-size:13px;color:var(--text2);">
+                  <strong id="task-progress-value">0</strong> / <strong id="task-progress-max">0</strong> sqft
+                  <span id="task-progress-pct" style="color:var(--accent);font-weight:600;margin-left:4px;">(0%)</span>
+                </div>
+              </div>
+              <input type="hidden" name="task_progress_sqft" id="task-progress-hidden" value="0">
+              <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--text3);">
+                <div id="task-progress-note">Select a task to enable the progress slider.</div>
+                <div id="task-progress-today-label" style="font-weight:600;color:#10b981;font-size:12px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Work Done Today *</label>
+            <textarea name="work_done" class="form-textarea" rows="3"
+                      placeholder="Describe all work completed today — e.g. Poured concrete for column footings C1–C6, placed rebars for beams on Floor 3..."
+                      required></textarea>
+          </div>
+
+          <!-- ── WORKERS ── -->
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+                      padding:16px;margin-bottom:16px;">
+            <div style="font-family:var(--font2);font-size:13px;font-weight:600;
+                        margin-bottom:14px;color:var(--text);">👷 Labour</div>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Workers Present Today *</label>
+                <input name="workers_present" type="number" class="form-input"
+                       value="1" min="1" placeholder="1" required>
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label class="form-label">Workers Required Tomorrow</label>
+                <input name="workers_required" type="number" class="form-input"
+                       value="0" min="0" placeholder="0">
+              </div>
+            </div>
+          </div>
+
+          <!-- ── MATERIALS (dynamic, driven by task selection) ── -->
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+                      padding:16px;margin-bottom:16px;">
+            <div style="font-family:var(--font2);font-size:13px;font-weight:600;
+                        margin-bottom:14px;color:var(--text);">🧱 Materials Used &amp; Required</div>
+
+            <!-- Dynamic materials grid: populated by JS when task is selected -->
+            <div id="task-materials-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div id="task-materials-placeholder" style="grid-column:1 / -1;text-align:center;
+                   padding:28px;color:var(--text3);font-size:13px;background:var(--bg2);
+                   border:1px dashed var(--border);border-radius:8px;">
+                📋 Select a task above to load the materials assigned by the admin for that work package.
+              </div>
+            </div>
+
+            <!-- Location tag always visible -->
+            <div style="background:var(--bg2);border:1px solid var(--border);
+                        border-radius:8px;padding:12px;margin-top:12px;">
+              <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px;">📍 Site Location</div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label">Area on Site</label>
+                <input name="location_tag" class="form-input"
+                       placeholder="e.g. Block B, Floor 3, North Wing">
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Issues and next day plan -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Issues / Blockers</label>
+              <textarea name="issues" class="form-textarea" rows="2"
+                        placeholder="Any problems encountered today — delays, quality issues, safety concerns..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Plan for Tomorrow *</label>
+              <textarea name="next_day_plan" class="form-textarea" rows="2"
+                        placeholder="What work is planned for tomorrow?" required></textarea>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Additional Notes</label>
+            <textarea name="notes" class="form-textarea" rows="2"
+                      placeholder="Any other observations, instructions received, visitors, inspections..."></textarea>
+          </div>
+
+          <!-- Photo upload with report -->
+          <div class="form-group">
+            <label class="form-label">Attach Photos (optional)</label>
+            <div style="border:2px dashed var(--border2);border-radius:10px;padding:20px;
+                        text-align:center;cursor:pointer;"
+                 onclick="document.getElementById('report-photos').click()">
+              <div style="font-size:20px;margin-bottom:6px;">📷</div>
+              <div style="font-size:13px;color:var(--text2);">Click to attach site photos</div>
+              <div id="rp-count" style="font-size:11px;color:var(--accent);margin-top:4px;"></div>
+              <input id="report-photos" name="report_photos" type="file"
+                     multiple accept="image/*,video/*" style="display:none"
+                     onchange="document.getElementById('rp-count').textContent=
+                       this.files.length + ' file(s) selected'">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-blue"
+                  style="width:100%;justify-content:center;font-size:15px;padding:12px;">
+            📋 Submit Daily Report
+          </button>
+        </div>
+      </form>
+
+      {% block scripts %}
+      <style>
+        /* ── Range slider styling ── */
+        .task-slider {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 100%;
+          height: 6px;
+          border-radius: 3px;
+          background: var(--bg4, #2d3748);
+          outline: none;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        .task-slider:disabled {
+          opacity: 0.4;
+          cursor: not-allowed;
+        }
+        .task-slider::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: var(--accent, #3b82f6);
+          border: 2px solid #fff;
+          box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+          cursor: pointer;
+          transition: box-shadow 0.2s;
+        }
+        .task-slider::-webkit-slider-thumb:hover {
+          box-shadow: 0 0 0 5px rgba(59,130,246,0.3);
+        }
+        .task-slider::-moz-range-thumb {
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          background: var(--accent, #3b82f6);
+          border: 2px solid #fff;
+          cursor: pointer;
+        }
+        .mat-card {
+          background: var(--bg2);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          padding: 12px;
+        }
+        .mat-card-title {
+          font-size: 12px;
+          font-weight: 600;
+          color: var(--text2);
+          margin-bottom: 10px;
+        }
+      </style>
+      <script>
+        // Tasks data from server (materials already parsed as arrays)
+        const TASKS_DATA = {{ tasks|tojson }};
+
+        const MATERIAL_META = {
+          cement:       { icon: '🏗️', label: 'Cement',            unit: 'bags',  step: '0.5' },
+          steel:        { icon: '⚙️', label: 'Steel / Rebar',     unit: 'MT',    step: '0.1' },
+          sand:         { icon: '🏖️', label: 'Sand',              unit: 'cum',   step: '0.5' },
+          bricks:       { icon: '🧱', label: 'Bricks',            unit: 'units', step: '1'   },
+          gravel:       { icon: '🪨', label: 'Gravel',            unit: 'cum',   step: '0.5' },
+          wires:        { icon: '🔌', label: 'Electrical Wires',  unit: 'm',     step: '1'   },
+          pipes:        { icon: '🔧', label: 'Pipes',             unit: 'm',     step: '1'   },
+          mechanical:   { icon: '⚙️', label: 'Mechanical',        unit: 'units', step: '1'   },
+          binding_wire: { icon: '🪢', label: 'Binding Wire',      unit: 'kg',    step: '0.5' },
+          rcc_mat:      { icon: '🪣', label: 'RCC Material',      unit: 'bags',  step: '1'   },
+          formwork_mat: { icon: '🪵', label: 'Formwork',          unit: 'sets',  step: '1'   },
+          labour:       { icon: '👷', label: 'Labour',            unit: 'days',  step: '1'   },
+          paint:        { icon: '🎨', label: 'Paint',             unit: 'L',     step: '1'   },
+          tiles:        { icon: '🟫', label: 'Tiles',             unit: 'sqft',  step: '1'   },
+          fixtures:     { icon: '🚿', label: 'Fixtures',          unit: 'units', step: '1'   },
+        };
+
+        function renderMaterialCard(name) {
+          const m = MATERIAL_META[name] || { icon: '📦', label: name.replace(/_/g, ' '), unit: 'qty', step: '0.1' };
+          return `
+            <div class="mat-card">
+              <div class="mat-card-title">${m.icon} ${m.label} <span style="color:var(--text3);font-weight:400;">(${m.unit})</span></div>
+              <div class="form-row" style="margin-bottom:0;">
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Used Today</label>
+                  <input name="material_${name}_used" type="number" step="${m.step}" class="form-input" value="0" min="0">
+                </div>
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">Required Tomorrow</label>
+                  <input name="material_${name}_required" type="number" step="${m.step}" class="form-input" value="0" min="0">
+                </div>
+              </div>
+            </div>`;
+        }
+
+        function getSelectedTask() {
+          const taskId = document.querySelector('[name=task_id]')?.value;
+          if (!taskId) return null;
+          return TASKS_DATA.find(t => String(t.id) === String(taskId)) || null;
+        }
+
+        function updateMaterials() {
+          const grid = document.getElementById('task-materials-grid');
+          if (!grid) return;
+          const task = getSelectedTask();
+
+          if (!task) {
+            grid.innerHTML = `<div id="task-materials-placeholder" style="grid-column:1 / -1;text-align:center;
+                 padding:28px;color:var(--text3);font-size:13px;background:var(--bg2);
+                 border:1px dashed var(--border);border-radius:8px;">
+                 📋 Select a task above to load the materials assigned by the admin.
+              </div>`;
+            return;
+          }
+
+          // Parse materials array (could be a JSON string or already an array)
+          let mats = [];
+          try {
+            mats = Array.isArray(task.materials)
+              ? task.materials
+              : JSON.parse(task.materials || '[]');
+          } catch(e) { mats = []; }
+
+          if (!mats || mats.length === 0) {
+            grid.innerHTML = `<div style="grid-column:1 / -1;text-align:center;padding:20px;
+                 color:var(--text3);font-size:12px;background:var(--bg2);
+                 border:1px dashed var(--border);border-radius:8px;">
+                 ℹ️ No specific materials were assigned for <strong>${task.name}</strong>.
+                 Please update the task in the admin panel.
+              </div>`;
+            return;
+          }
+
+          grid.innerHTML = mats.map(renderMaterialCard).join('');
+        }
+
+        function updateSlider() {
+          const slider  = document.getElementById('task-progress-slider');
+          const valueEl = document.getElementById('task-progress-value');
+          const maxEl   = document.getElementById('task-progress-max');
+          const pctEl   = document.getElementById('task-progress-pct');
+          const hidden  = document.getElementById('task-progress-hidden');
+          const note    = document.getElementById('task-progress-note');
+          const incLbl  = document.getElementById('task-progress-today-label');
+          if (!slider) return;
+
+          const task = getSelectedTask();
+          const max  = task && Number(task.total_sqft) > 0 ? Number(task.total_sqft) : 0;
+          const completed = task ? Number(task.completed_sqft || 0) : 0;
+
+          if (max > 0) {
+            slider.min      = completed;
+            slider.max      = max;
+            slider.disabled = false;
+            slider.value    = completed;
+            if (hidden)  hidden.value = 0;
+            if (valueEl) valueEl.textContent = completed;
+            if (maxEl)   maxEl.textContent   = max;
+            if (pctEl)   pctEl.textContent   = `(${Math.round((completed / max) * 100)}%)`;
+            if (incLbl)  incLbl.textContent  = '';
+            if (note)    note.textContent    = `Drag to record progress made today. Prev: ${completed} sqft.`;
+          } else {
+            slider.min      = 0;
+            slider.max      = 100;
+            slider.disabled = true;
+            slider.value    = 0;
+            if (hidden)  hidden.value = 0;
+            if (valueEl) valueEl.textContent = 0;
+            if (maxEl)   maxEl.textContent   = '—';
+            if (pctEl)   pctEl.textContent   = '(0%)';
+            if (incLbl)  incLbl.textContent  = '';
+            if (note) {
+              note.textContent = task
+                ? `Task "${task.name}" has no sqft defined. Contact admin.`
+                : 'Select a task to enable the progress slider.';
+            }
+          }
+          refreshSliderFill();
+        }
+
+        function refreshSliderFill() {
+          const slider = document.getElementById('task-progress-slider');
+          if (!slider) return;
+
+          const task = getSelectedTask();
+          if (!task || slider.disabled) {
+            slider.style.background = 'var(--bg4, #2d3748)';
+            return;
+          }
+
+          const max = Number(task.total_sqft) || 1;
+          const completed = Number(task.completed_sqft || 0);
+          const current = Number(slider.value);
+
+          const prevPct = (completed / max) * 100;
+          const currPct = (current / max) * 100;
+
+          // Double color gradient: Grey for previously completed, Accent/Blue for today's new work, Dark for remaining
+          slider.style.background = `linear-gradient(to right, 
+            #4b5563 0%, 
+            #4b5563 ${prevPct}%, 
+            var(--accent, #3b82f6) ${prevPct}%, 
+            var(--accent, #3b82f6) ${currPct}%, 
+            var(--bg4, #2d3748) ${currPct}%, 
+            var(--bg4, #2d3748) 100%)`;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+          const taskSelect = document.querySelector('[name=task_id]');
+          const slider     = document.getElementById('task-progress-slider');
+          const valueEl    = document.getElementById('task-progress-value');
+          const pctEl      = document.getElementById('task-progress-pct');
+          const hidden     = document.getElementById('task-progress-hidden');
+          const incLbl     = document.getElementById('task-progress-today-label');
+
+          // Initial state
+          updateMaterials();
+          updateSlider();
+
+          if (taskSelect) {
+            taskSelect.addEventListener('change', () => {
+              updateMaterials();
+              updateSlider();
+            });
+          }
+
+          if (slider) {
+            slider.addEventListener('input', () => {
+              const task = getSelectedTask();
+              const completed = task ? Number(task.completed_sqft || 0) : 0;
+              const max = task ? Number(task.total_sqft) || 1 : 1;
+              const current = Number(slider.value);
+              const increment = current - completed;
+
+              if (valueEl) valueEl.textContent = current;
+              if (pctEl)   pctEl.textContent   = `(${Math.round((current / max) * 100)}%)`;
+              if (hidden)  hidden.value        = increment;
+
+              if (incLbl) {
+                if (increment > 0) {
+                  incLbl.textContent = `+${increment} sqft today`;
+                } else {
+                  incLbl.textContent = '';
+                }
+              }
+
+              refreshSliderFill();
+            });
+          }
+        });
+      </script>
+      {% endblock %}
+
+      <!-- Past reports -->
+      {% if reports %}
+      <div style="font-family:var(--font2);font-size:15px;font-weight:600;
+                  margin-bottom:14px;">📚 Recent Reports</div>
+      {% for r in reports %}
+      <div class="card mb-20" style="border-left:3px solid var(--accent);border-radius:0 12px 12px 0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="font-weight:600;font-size:13px;">📅 {{ r['report_date'] }}</div>
+          <span style="font-size:11px;color:var(--text3);">{{ r['weather'] }}</span>
+        </div>
+        <p style="font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:10px;">
+          {{ r['work_done'][:200] }}{% if r['work_done'] and r['work_done']|length > 200 %}…{% endif %}
+        </p>
+        <div style="display:flex;gap:16px;font-size:11px;color:var(--text3);">
+          <span>👷 {{ r['workers_present'] }} workers</span>
+          <span>🏗️ Cement: {{ r['cement_used']|int }} bags</span>
+          <span>⚙️ Steel: {{ r['steel_used'] }} MT</span>
+          <span>🏖️ Sand: {{ r['sand_used'] }} cum</span>
+          {% if r['bricks_used'] is not none and r['bricks_used'] != 0 %}
+            <span>🧱 Bricks: {{ r['bricks_used']|int }}</span>
+          {% endif %}
+        </div>
+        {% if r['issues'] %}
+        <div style="margin-top:8px;font-size:11px;color:var(--red);
+                    background:rgba(239,68,68,0.06);border-radius:6px;padding:6px 10px;">
+          ⚠️ {{ r['issues'][:120] }}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}

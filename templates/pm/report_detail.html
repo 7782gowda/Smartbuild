@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+{% block title %}Site Reports — {{ project['name'] }}{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <div class="sidebar">
+    <a href="/pm/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">📋</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Project Manager</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <div class="nav-section">My Work</div>
+      <a href="/pm/dashboard" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        Dashboard
+      </a>
+      <a href="/pm/expenses" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M2 14L6 10 9 12 14 2"/></svg>
+        Expenses
+      </a>
+      <a href="/pm/risks" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M8 2L15 14H1L8 2z"/><line x1="8" y1="7" x2="8" y2="10"/></svg>
+        Risks
+      </a>
+      <a href="/pm/ai-tools" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+        AI Tools
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() if user else 'PM' }}</div>
+        <div><div class="user-name">{{ user.name if user else '' }}</div><div class="user-role-lbl">Project Manager</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Daily Site Reports</div>
+        <div class="topbar-sub">{{ project['name'] }} · {{ reports|length }} report(s)</div>
+      </div>
+      <div class="topbar-right">
+        <a href="/admin/project/{{ project['id'] }}" class="btn btn-ghost btn-sm">← Project</a>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      {% if not reports %}
+      <div style="text-align:center;padding:60px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;">
+        <div style="font-size:36px;margin-bottom:12px;">📋</div>
+        <div style="font-size:16px;font-weight:500;color:var(--text2);margin-bottom:6px;">No reports yet</div>
+        <p style="font-size:13px;color:var(--text3);">Site engineer hasn't submitted any daily reports for this project.</p>
+      </div>
+      {% endif %}
+
+      {% for r in reports %}
+      <div class="card mb-20">
+
+        <!-- Report header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;
+                    margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-family:var(--font2);font-size:15px;font-weight:600;">
+              📅 {{ r['report_date'] }}
+            </div>
+            <div style="font-size:12px;color:var(--text2);margin-top:3px;">
+              Submitted by <strong style="color:var(--text);">{{ r['reporter'] }}</strong>
+              · {{ r['weather'] or 'Weather not noted' }}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:11px;color:var(--text3);">{{ r['created_at'][:16] }}</span>
+          </div>
+        </div>
+
+        <!-- Two column grid -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+          <!-- Work done -->
+          <div>
+            <div style="font-size:11px;color:var(--text3);text-transform:uppercase;
+                        letter-spacing:.7px;margin-bottom:6px;">Work Done Today</div>
+            <div style="background:var(--bg3);border-radius:8px;padding:12px;
+                        font-size:13px;line-height:1.7;color:var(--text);min-height:70px;">
+              {{ r['work_done'] or 'Not specified.' }}
+            </div>
+          </div>
+
+          <!-- Plan for tomorrow -->
+          <div>
+            <div style="font-size:11px;color:var(--text3);text-transform:uppercase;
+                        letter-spacing:.7px;margin-bottom:6px;">Plan for Tomorrow</div>
+            <div style="background:var(--bg3);border-radius:8px;padding:12px;
+                        font-size:13px;line-height:1.7;color:var(--text);min-height:70px;">
+              {{ r['next_day_plan'] or 'Not specified.' }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Issues -->
+        {% if r['issues'] %}
+        <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);
+                    border-radius:8px;padding:12px;margin-bottom:16px;">
+          <div style="font-size:11px;color:var(--red);text-transform:uppercase;
+                      letter-spacing:.7px;margin-bottom:5px;font-weight:600;">⚠️ Issues / Blockers</div>
+          <div style="font-size:13px;color:var(--text);">{{ r['issues'] }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Workers & Materials grid -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+                    gap:10px;margin-bottom:14px;">
+
+          <!-- Workers -->
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:5px;">Workers Present</div>
+            <div style="font-family:var(--font2);font-size:20px;font-weight:700;
+                        color:{% if r['workers_present'] >= r['workers_required'] %}var(--green){% else %}var(--orange){% endif %}">
+              {{ r['workers_present'] }}
+            </div>
+            <div style="font-size:10px;color:var(--text3);">of {{ r['workers_required'] }} required</div>
+          </div>
+
+          <!-- Cement -->
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:5px;">Cement Used (bags)</div>
+            <div style="font-family:var(--font2);font-size:20px;font-weight:700;color:var(--accent);">
+              {{ r['cement_used']|int }}
+            </div>
+            <div style="font-size:10px;color:var(--text3);">{{ r['cement_required']|int }} required</div>
+          </div>
+
+          <!-- Steel -->
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:5px;">Steel Used (MT)</div>
+            <div style="font-family:var(--font2);font-size:20px;font-weight:700;color:var(--purple);">
+              {{ r['steel_used'] }}
+            </div>
+            <div style="font-size:10px;color:var(--text3);">{{ r['steel_required'] }} required</div>
+          </div>
+
+          <!-- Sand -->
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:5px;">Sand Used (cum)</div>
+            <div style="font-family:var(--font2);font-size:20px;font-weight:700;color:var(--teal);">
+              {{ r['sand_used'] }}
+            </div>
+            <div style="font-size:10px;color:var(--text3);">{{ r['sand_required'] }} required</div>
+          </div>
+
+        </div>
+
+        {% set report_materials = materials_map[r['id']] if materials_map is defined else (materials if materials is defined else []) %}
+        {% if report_materials %}
+        <div style="background:var(--bg2);border-radius:10px;padding:12px;margin-bottom:16px;">
+          <div style="font-size:11px;color:var(--text3);font-weight:600;margin-bottom:8px;">Additional Materials</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;">
+            {% for m in report_materials %}
+            <div style="background:var(--bg3);border-radius:8px;padding:10px;">
+              <div style="font-size:12px;color:var(--text2);margin-bottom:6px;">{{ m['material'].replace('_',' ')|title }}</div>
+              <div style="font-size:14px;font-weight:700;color:var(--text);">{{ m['quantity'] }} {{ m['unit'] }}</div>
+              <div style="font-size:10px;color:var(--text3);margin-top:4px;">{{ m['notes'] }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Cost Summary & Approval -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:6px;">💰 Calculated Daily Cost</div>
+            <div style="font-size:18px;font-weight:700;color:var(--accent);">
+              ₹<span class="cost-amount">{{ r['calculated_cost']|int }}</span>
+            </div>
+            <div style="font-size:10px;color:var(--text3);margin-top:4px;">Materials + Labour</div>
+          </div>
+          <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+            <div style="font-size:10px;color:var(--text3);margin-bottom:6px;">✅ Approval Status</div>
+            <div style="font-size:14px;font-weight:600;margin-bottom:6px;">
+              {% if r['approval_status'] == 'approved' %}
+                <span style="color:var(--green);">✓ Approved</span>
+              {% else %}
+                <span style="color:var(--orange);">⏳ Pending</span>
+              {% endif %}
+            </div>
+            {% if r['approval_status'] == 'pending' %}
+              <button onclick="openApprovalModal({{ r['id'] }}, {{ r['calculated_cost']|int }}, '{{ r['cement_used'] }}', '{{ r['steel_used'] }}', '{{ r['sand_used'] }}', '{{ r['workers_present'] }}')" 
+                      class="btn btn-blue btn-xs" style="width:100%;margin-top:6px;">Review & Approve</button>
+            {% else %}
+              <div style="font-size:10px;color:var(--text3);margin-top:4px;">
+                Approved: ₹<span class="cost-amount">{{ r['approved_cost']|int }}</span>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- PM Notes -->
+        {% if r['pm_notes'] %}
+        <div style="background:var(--bg2);border-left:3px solid var(--accent);border-radius:6px;padding:12px;margin-bottom:16px;">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px;">📝 PM Notes</div>
+          <div style="font-size:13px;color:var(--text);">{{ r['pm_notes'] }}</div>
+        </div>
+        {% endif %}
+
+        <!-- Notes -->
+        {% if r['notes'] %}
+        <div style="font-size:12px;color:var(--text2);background:var(--bg3);
+                    border-radius:8px;padding:10px 12px;">
+          <strong style="color:var(--text3);">Notes:</strong> {{ r['notes'] }}
+        </div>
+        {% endif %}
+
+      </div>
+      {% endfor %}
+
+    </div>
+  </div>
+</div>
+
+<!-- Approval Modal -->
+<div id="approval-modal" class="modal-backdrop" style="display:none;">
+  <div class="modal" style="width:500px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div style="font-size:16px;font-weight:600;">Review Report Cost</div>
+      <button onclick="closeApprovalModal()" style="background:none;border:none;font-size:20px;cursor:pointer;">✕</button>
+    </div>
+    
+    <div style="background:var(--bg3);border-radius:8px;padding:12px;margin-bottom:16px;">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:4px;">Calculated Cost Breakdown</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px;color:var(--text3);">Cement</div>
+          <div style="font-size:14px;font-weight:600;" id="am-cement">0 bags</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text3);">Steel</div>
+          <div style="font-size:14px;font-weight:600;" id="am-steel">0 MT</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text3);">Sand</div>
+          <div style="font-size:14px;font-weight:600;" id="am-sand">0 cum</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text3);">Workers</div>
+          <div style="font-size:14px;font-weight:600;" id="am-workers">0</div>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px;">
+        <div style="display:flex;justify-content:space-between;font-weight:600;">
+          <span>Total Cost:</span>
+          <span style="color:var(--accent);" id="am-total">₹0</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label class="form-label">Modify Cost (if needed)</label>
+      <input id="am-cost" type="number" class="form-input" placeholder="₹0" step="100">
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label class="form-label">PM Notes</label>
+      <textarea id="am-notes" class="form-textarea" rows="3" placeholder="Add any notes or changes made..."></textarea>
+    </div>
+
+    <div style="display:flex;gap:10px;">
+      <button onclick="submitApproval()" class="btn btn-green" style="flex:1;">Approve</button>
+      <button onclick="closeApprovalModal()" class="btn btn-ghost" style="flex:1;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+{% block scripts %}
+<style>
+  .modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+  }
+  
+  .modal {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  }
+</style>
+
+<script>
+  function formatCurrency(amount) {
+    return Math.round(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  
+  // Format all cost amounts on page load
+  document.querySelectorAll('.cost-amount').forEach(el => {
+    const value = parseInt(el.textContent);
+    el.textContent = formatCurrency(value);
+  });
+
+  let currentReportId = null;
+
+  function openApprovalModal(rid, calculatedCost, cement, steel, sand, workers) {
+    currentReportId = rid;
+    document.getElementById('am-cement').textContent = cement + ' bags';
+    document.getElementById('am-steel').textContent = steel + ' MT';
+    document.getElementById('am-sand').textContent = sand + ' cum';
+    document.getElementById('am-workers').textContent = workers;
+    document.getElementById('am-total').textContent = '₹' + formatCurrency(calculatedCost);
+    document.getElementById('am-cost').value = calculatedCost;
+    document.getElementById('am-notes').value = '';
+    document.getElementById('approval-modal').style.display = 'flex';
+  }
+
+  function closeApprovalModal() {
+    document.getElementById('approval-modal').style.display = 'none';
+    currentReportId = null;
+  }
+
+  async function submitApproval() {
+    if (!currentReportId) {
+      showToast('No report selected.', 'error');
+      return;
+    }
+
+    const approvedCost = parseFloat(document.getElementById('am-cost').value) || 0;
+    const pmNotes = document.getElementById('am-notes').value.trim();
+
+    try {
+      const res = await fetch(`/api/site-report/${currentReportId}/approve`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({approved_cost: approvedCost, pm_notes: pmNotes})
+      });
+      const d = await res.json();
+      
+      if (d.success) {
+        showToast('Report approved successfully!', 'success');
+        closeApprovalModal();
+        setTimeout(() => location.reload(), 1500);
+      } else {
+        showToast(d.error || 'Failed to approve.', 'error');
+      }
+    } catch (e) {
+      console.error(e);
+      showToast('Error approving report.', 'error');
+    }
+  }
+
+  // Close modal on escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeApprovalModal();
+  });
+</script>
+{% endblock %}

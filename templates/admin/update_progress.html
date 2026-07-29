@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}Update Progress — {{ project['name'] }}{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% set active = 'projects' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Update Progress</div>
+        <div class="topbar-sub">{{ project['name'] }}</div>
+      </div>
+      <div class="topbar-right">
+        <a href="/admin/project/{{ project['id'] }}" class="btn btn-ghost btn-sm">← Back to Project</a>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Overall project progress -->
+      <div class="card mb-20">
+        <div class="font-heading" style="font-size:15px;margin-bottom:18px;">
+          Overall Project Status
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;">
+          <div>
+            <label class="form-label">Overall Completion (%)</label>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+              <input type="range" id="proj-progress" min="0" max="100" step="1"
+                     value="{{ project['progress'] }}"
+                     oninput="document.getElementById('proj-pct').textContent=this.value+'%'"
+                     style="flex:1;">
+              <span id="proj-pct" style="font-family:var(--font2);font-size:20px;
+                                          font-weight:700;min-width:52px;color:var(--green);">
+                {{ project['progress'] }}%
+              </span>
+            </div>
+            <div class="progress-track" style="height:10px;margin-bottom:16px;">
+              <div id="proj-bar" class="progress-fill"
+                   style="background:var(--green);width:{{ project['progress'] }}%;height:100%;
+                          transition:width .3s ease;">
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">Project Status</label>
+            <select id="proj-status" class="form-select" style="margin-bottom:12px;">
+              {% for s, label in [('on_track','On Track'),('at_risk','At Risk'),('delayed','Delayed')] %}
+              <option value="{{ s }}" {% if project['status']==s %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-blue" style="width:100%;justify-content:center;"
+                    onclick="saveProjectProgress()">
+              💾 Save Project Progress
+            </button>
+          </div>
+        </div>
+
+        <div id="proj-save-msg" style="display:none;margin-top:10px;font-size:13px;
+                                        color:var(--green);text-align:center;">
+          ✅ Project progress saved!
+        </div>
+      </div>
+
+      <!-- Task progress sliders -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+          <div class="font-heading" style="font-size:15px;">Work Package Progress</div>
+          <button class="btn btn-success btn-sm" onclick="saveAllTasks()">
+            💾 Save All Tasks
+          </button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;" id="task-list">
+          {% for t in tasks %}
+          <div style="background:var(--bg3);border:1px solid var(--border);
+                      border-radius:10px;padding:16px;" id="task-row-{{ t['id'] }}">
+
+            <div style="display:flex;align-items:center;justify-content:space-between;
+                        margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div style="font-size:13px;font-weight:600;">{{ t['name'] }}</div>
+                <div style="font-size:11px;color:var(--text3);">{{ t['trade'] }}
+                  &nbsp;·&nbsp; {{ t['start_date'] }} → {{ t['end_date'] }}</div>
+              </div>
+              <select id="st-{{ t['id'] }}" class="form-select"
+                      style="width:140px;padding:5px 10px;font-size:12px;"
+                      onchange="syncStatusToProgress({{ t['id'] }})">
+                {% for s,l in [('not_started','Not Started'),('in_progress','In Progress'),('at_risk','At Risk'),('complete','Complete')] %}
+                <option value="{{ s }}" {% if t['status']==s %}selected{% endif %}>{{ l }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+              <input type="range" id="sl-{{ t['id'] }}" min="0" max="100" step="1"
+                     value="{{ t['progress'] }}"
+                     oninput="updateTaskBar({{ t['id'] }},this.value)"
+                     style="flex:1;">
+              <span id="pct-{{ t['id'] }}" style="font-family:var(--font2);font-size:16px;
+                                                    font-weight:700;min-width:44px;text-align:right;
+                                                    color:{% if t['progress']==100 %}var(--green)
+                                                           {% elif t['progress']>=50 %}var(--accent)
+                                                           {% else %}var(--orange){% endif %}">
+                {{ t['progress'] }}%
+              </span>
+            </div>
+
+            <div class="progress-track" style="height:7px;">
+              <div id="bar-{{ t['id'] }}" class="progress-fill"
+                   style="background:{% if t['status']=='complete' %}var(--green)
+                                     {% elif t['status']=='at_risk' %}var(--red)
+                                     {% else %}var(--accent){% endif %};
+                          width:{{ t['progress'] }}%;height:100%;transition:width .2s;">
+              </div>
+            </div>
+
+            <div id="saved-{{ t['id'] }}" style="display:none;font-size:11px;
+                                                    color:var(--green);margin-top:6px;">✅ Saved</div>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+const PROJECT_ID = {{ project['id'] }};
+
+function updateTaskBar(tid, val) {
+  document.getElementById('pct-'+tid).textContent = val + '%';
+  const bar = document.getElementById('bar-'+tid);
+  bar.style.width = val + '%';
+  const colour = val == 100 ? 'var(--green)' : val >= 50 ? 'var(--accent)' : 'var(--orange)';
+  bar.style.background = colour;
+  document.getElementById('pct-'+tid).style.color = colour;
+}
+
+function syncStatusToProgress(tid) {
+  const status = document.getElementById('st-'+tid).value;
+  const slider = document.getElementById('sl-'+tid);
+  if (status === 'complete')    { slider.value = 100; updateTaskBar(tid, 100); }
+  if (status === 'not_started') { slider.value = 0;   updateTaskBar(tid, 0);   }
+}
+
+// Update project progress bar live
+document.getElementById('proj-progress').addEventListener('input', function() {
+  document.getElementById('proj-bar').style.width = this.value + '%';
+});
+
+async function saveProjectProgress() {
+  const progress = parseInt(document.getElementById('proj-progress').value);
+  const status   = document.getElementById('proj-status').value;
+  const res = await fetch('/api/admin/project/' + PROJECT_ID + '/update-progress', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ progress, status })
+  });
+  const data = await res.json();
+  if (data.success) {
+    const msg = document.getElementById('proj-save-msg');
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 3000);
+    showToast('Project progress saved!');
+  } else {
+    showToast('Save failed', 'error');
+  }
+}
+
+async function saveTask(tid) {
+  const progress = parseInt(document.getElementById('sl-'+tid).value);
+  const status   = document.getElementById('st-'+tid).value;
+  const res = await fetch('/api/task/'+tid+'/update', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ progress, status })
+  });
+  const data = await res.json();
+  if (data.success) {
+    const msg = document.getElementById('saved-'+tid);
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 2500);
+  }
+}
+
+async function saveAllTasks() {
+  const sliders = document.querySelectorAll('[id^="sl-"]');
+  let saved = 0;
+  for (const sl of sliders) {
+    const tid = sl.id.replace('sl-','');
+    const progress = parseInt(sl.value);
+    const status   = document.getElementById('st-'+tid).value;
+    const res = await fetch('/api/task/'+tid+'/update', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ progress, status })
+    });
+    const d = await res.json();
+    if (d.success) saved++;
+  }
+  showToast(`${saved} task(s) saved!`);
+}
+</script>
+{% endblock %}
+{% endblock %}

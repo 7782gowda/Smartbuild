@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% block title %}Gallery Management — SmartBuild{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% set active = 'gallery' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Gallery Management</div>
+        <div class="topbar-sub">{{ items|length }} item(s) published · Visible on public website</div>
+      </div>
+      <div class="topbar-right">
+        <a href="/gallery" target="_blank" class="btn btn-ghost btn-sm">👁️ View Public →</a>
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-photo')">+ Add Photo</button>
+        <button class="btn btn-ghost btn-sm" onclick="openModal('modal-add-youtube')">▶️ Add YouTube</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+
+      <!-- Gallery grid -->
+      {% if items %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:0;">
+        {% for item in items %}
+        <div class="card" style="padding:0;overflow:hidden;" id="gal-{{ item['id'] }}">
+
+          <!-- Thumbnail -->
+          {% if item['youtube_url'] %}
+          {% set yt_id = item['youtube_url'].split('v=')[-1].split('&')[0] if 'v=' in item['youtube_url'] else item['youtube_url'].split('/')[-1] %}
+          <div style="position:relative;height:150px;background:#000;overflow:hidden;">
+            <img src="https://img.youtube.com/vi/{{ yt_id }}/hqdefault.jpg"
+                 style="width:100%;height:100%;object-fit:cover;opacity:.8;">
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+              <div style="width:44px;height:44px;background:rgba(255,0,0,0.85);border-radius:50%;
+                          display:flex;align-items:center;justify-content:center;">
+                <div style="width:0;height:0;border-style:solid;border-width:8px 0 8px 14px;
+                            border-color:transparent transparent transparent #fff;margin-left:3px;"></div>
+              </div>
+            </div>
+            <div style="position:absolute;top:6px;left:6px;background:rgba(255,0,0,0.85);
+                        color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;">
+              YOUTUBE
+            </div>
+          </div>
+          {% elif item['filename'] %}
+          <div style="height:150px;overflow:hidden;">
+            <img src="/uploads/{{ item['filename'] }}"
+                 style="width:100%;height:100%;object-fit:cover;">
+          </div>
+          {% else %}
+          <div style="height:150px;background:var(--bg3);display:flex;align-items:center;
+                      justify-content:center;font-size:36px;">🏗️</div>
+          {% endif %}
+
+          <!-- Info + actions -->
+          <div style="padding:12px 14px;">
+            <div style="font-size:13px;font-weight:600;margin-bottom:3px;
+                        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              {{ item['title'] }}
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+              <span style="background:rgba(99,102,241,0.1);color:#a5b4fc;
+                            padding:2px 8px;border-radius:8px;font-size:10px;">
+                {{ item['category'] }}
+              </span>
+              <div style="display:flex;gap:5px;">
+                <button class="btn btn-danger btn-sm"
+                        onclick="deleteGalleryItem({{ item['id'] }})"
+                        title="Delete" style="padding:3px 8px;">🗑️</button>
+              </div>
+            </div>
+            <div style="font-size:10px;color:var(--text3);margin-top:5px;">
+              {{ item['created_at'][:10] }}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:72px 20px;background:var(--bg2);
+                  border:1px solid var(--border);border-radius:12px;">
+        <div style="font-size:48px;margin-bottom:16px;">📷</div>
+        <div style="font-size:16px;font-weight:500;color:var(--text2);margin-bottom:6px;">
+          Gallery is empty
+        </div>
+        <p style="font-size:13px;color:var(--text3);">
+          Upload photos of your work or add YouTube video links to showcase your projects.
+        </p>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;">
+          <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-photo')">+ Upload Photo</button>
+          <button class="btn btn-ghost btn-sm" onclick="openModal('modal-add-youtube')">▶️ Add YouTube</button>
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+
+<!-- ADD PHOTO MODAL -->
+<div class="modal-overlay" id="modal-add-photo">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Upload Photo</div>
+      <button class="modal-close" onclick="closeModal('modal-add-photo')">×</button>
+    </div>
+    <form method="POST" action="/admin/gallery/add-photo" enctype="multipart/form-data">
+      <div class="form-group">
+        <label class="form-label">Photo *</label>
+        <div id="photo-drop" style="border:2px dashed var(--border2);border-radius:10px;
+             padding:24px;text-align:center;cursor:pointer;"
+             onclick="document.getElementById('photo-file').click()">
+          <div style="font-size:24px;margin-bottom:8px;">📷</div>
+          <div style="font-size:13px;color:var(--text2);">Click to select photo</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px;">JPG, PNG, GIF, WEBP</div>
+          <input id="photo-file" name="photo" type="file" accept="image/*" style="display:none"
+                 onchange="document.getElementById('photo-name').textContent=this.files[0]?.name||''">
+        </div>
+        <div id="photo-name" style="font-size:11px;color:var(--accent);margin-top:5px;"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input name="title" class="form-input" placeholder="e.g. Metro Tower Foundation Work">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-textarea" rows="2"
+                  placeholder="Brief description of the work shown..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select name="category" class="form-select">
+          <option>Work</option>
+          <option>Completed</option>
+          <option>Team</option>
+          <option>Equipment</option>
+          <option>Before &amp; After</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-blue" style="width:100%;justify-content:center;">
+        Upload Photo
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ADD YOUTUBE MODAL -->
+<div class="modal-overlay" id="modal-add-youtube">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add YouTube Video</div>
+      <button class="modal-close" onclick="closeModal('modal-add-youtube')">×</button>
+    </div>
+    <form method="POST" action="/admin/gallery/add-youtube">
+      <div class="form-group">
+        <label class="form-label">YouTube URL *</label>
+        <input name="youtube_url" class="form-input"
+               placeholder="https://www.youtube.com/watch?v=...">
+        <div style="font-size:11px;color:var(--text3);margin-top:4px;">
+          Paste the full YouTube video URL. The thumbnail will be auto-fetched.
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input name="title" class="form-input" placeholder="e.g. Harbor Bridge Retrofit — Site Tour">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-textarea" rows="2"
+                  placeholder="Brief description..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select name="category" class="form-select">
+          <option>Work</option>
+          <option>Completed</option>
+          <option>Team</option>
+          <option>Equipment</option>
+          <option>Before &amp; After</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-blue" style="width:100%;justify-content:center;">
+        Add Video
+      </button>
+    </form>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+async function deleteGalleryItem(id) {
+  if (!confirm('Remove this item from the gallery?')) return;
+  const res  = await fetch('/admin/gallery/delete/' + id, {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast('Removed from gallery.');
+    document.getElementById('gal-' + id)?.remove();
+  } else {
+    showToast('Delete failed.', 'error');
+  }
+}
+</script>
+{% endblock %}
+{% endblock %}

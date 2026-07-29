@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Services — SmartBuild{% endblock %}
+{% block body %}
+<nav class="nav">
+  <a href="/" class="nav-logo">🏗️ Smart<span class="accent">Build</span></a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/services">Services</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/brochures">Brochures</a>
+    <a href="/estimate">Free Estimate</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/login" class="btn-nav-primary">Login →</a>
+  </div>
+</nav>
+
+<section style="padding:120px 5% 60px;">
+  <p class="section-label">Our Building Expertise</p>
+  <h1 class="section-title" style="margin-bottom:12px;">Core Construction Services</h1>
+  <p class="section-sub" style="margin-bottom:40px;">Premium physical execution, structural engineering, and interior design crafted by expert builders.</p>
+
+  <div class="grid-3">
+
+    <div class="card card-hoverable">
+      <div class="feature-icon">🏠</div>
+      <div class="feature-title">Residential Construction</div>
+      <p style="font-size:12.5px;color:var(--text2);margin-top:8px;line-height:1.6;">
+        From custom high-end luxury villas to high-rise gated communities, we deliver turnkey premium residential spaces.
+      </p>
+    </div>
+
+    <div class="card card-hoverable">
+      <div class="feature-icon">🏢</div>
+      <div class="feature-title">Commercial &amp; Retail</div>
+      <p style="font-size:12.5px;color:var(--text2);margin-top:8px;line-height:1.6;">
+        State-of-the-art office buildings, shopping centers, warehouses, and hotel projects built to international standards.
+      </p>
+    </div>
+
+    <div class="card card-hoverable">
+      <div class="feature-icon">🏗️</div>
+      <div class="feature-title">Civil Infrastructure</div>
+      <p style="font-size:12.5px;color:var(--text2);margin-top:8px;line-height:1.6;">
+        Heavy civil engineering, deep foundations, premium reinforced concrete frames, and major land development works.
+      </p>
+    </div>
+
+    <div class="card card-hoverable">
+      <div class="feature-icon">📐</div>
+      <div class="feature-title">Architectural &amp; MEP Design</div>
+      <p style="font-size:12.5px;color:var(--text2);margin-top:8px;line-height:1.6;">
+        BIM modeling, structural load calculations, and comprehensive Mechanical, Electrical, and Plumbing engineering design.
+      </p>
+    </div>
+
+    <div class="card card-hoverable">
+      <div class="feature-icon">✨</div>
+      <div class="feature-title">Premium Interior Fit-outs</div>
+      <p style="font-size:12.5px;color:var(--text2);margin-top:8px;line-height:1.6;">
+        Turnkey modern interior styling, customized modular kitchens, smart automation, and false ceilings.
+      </p>
+    </div>
+
+    <div class="card card-hoverable">
+      <div class="feature-icon">✅</div>
+      <div class="feature-title">Structural Vetting &amp; Audit</div>
+      <p style="font-size:12.5px;color:var(--text2);margin-top:8px;line-height:1.6;">
+        Non-destructive structural strength testing, quality assurance audit, and compliance certification reports.
+      </p>
+    </div>
+
+  </div>
+
+  <div style="margin-top:48px;text-align:center;">
+    <a href="/login" class="btn btn-blue">Try Platform Free →</a>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">🏗️ SmartBuild</div>
+      <p class="footer-desc">
+        Premium Construction Engineering Company.<br>
+        Constructing custom homes, villas, and commercial spaces.<br>
+        Powered by AI-driven project intelligence.
+      </p>
+    </div>
+    <div>
+      <div class="footer-heading">Platform</div>
+      <ul class="footer-links">
+        <li><a href="/services">Services</a></li>
+        <li><a href="/login">Admin Login</a></li>
+        <li><a href="/login">Client Portal</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Company</div>
+      <ul class="footer-links">
+        <li><a href="/about">About Us</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Tech Stack</div>
+      <ul class="footer-links">
+        <li><a href="#">Flask · Python</a></li>
+        <li><a href="#">SQLite / PostgreSQL</a></li>
+        <li><a href="#">Scikit-learn · NumPy</a></li>
+        <li><a href="#">Chart.js · JS</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025–26 SmartBuild. All rights reserved.</span>
+    <span>Sleek · Secure · Intelligent</span>
+  </div>
+</footer>
+{% endblock %}

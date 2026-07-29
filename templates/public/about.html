@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}About — SmartBuild{% endblock %}
+{% block body %}
+<nav class="nav">
+  <a href="/" class="nav-logo">🏗️ Smart<span class="accent">Build</span></a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/services">Services</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/brochures">Brochures</a>
+    <a href="/estimate">Free Estimate</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/login" class="btn-nav-primary">Login →</a>
+  </div>
+</nav>
+
+<section style="padding:120px 5% 60px;">
+  <p class="section-label">Who We Are</p>
+  <h1 class="section-title">About SmartBuild</h1>
+  <p class="section-sub" style="margin-top:16px;max-width:640px;line-height:1.7;">
+    SmartBuild is a premium construction engineering company. We construct high-end custom residential homes, luxury villas, 
+    apartments, and commercial spaces for direct clients. We stand apart by powering every build with our own proprietary, 
+    AI-driven project intelligence system — providing our clients with unprecedented transparency, live cost tracking, and on-time delivery.
+  </p>
+
+  <div class="grid-2" style="max-width:880px;margin-top:40px;">
+    <div class="card">
+      <div class="feature-icon">🏠</div>
+      <div class="feature-title">Residential Custom Homes</div>
+      <div class="feature-desc">
+        Bespoke turn-key residential construction, luxury villa frameworks, custom foundations, 
+        and high-end architectural finishes tailored to exquisite family living.
+      </div>
+    </div>
+    <div class="card">
+      <div class="feature-icon">🏢</div>
+      <div class="feature-title">Commercial and Structural Engineering</div>
+      <div class="feature-desc">
+        State-of-the-art office blocks, shopping hubs, and high-load civil infrastructures built to last 
+        using industry-certified premium structural concrete.
+      </div>
+    </div>
+    <div class="card">
+      <div class="feature-icon">👁️</div>
+      <div class="feature-title">Proprietary Transparency Portal</div>
+      <div class="feature-desc">
+        Every client receives secure digital dashboard access to follow the live construction progress, 
+        view current approved costs, and see daily job-site media logs.
+      </div>
+    </div>
+    <div class="card">
+      <div class="feature-icon">✨</div>
+      <div class="feature-title">Premium Interior and MEP Design</div>
+      <div class="feature-desc">
+        Fully integrated spatial designs, premium modular woodwork, false ceilings, smart home automation, 
+        and meticulous plumbing and electrical coordination.
+      </div>
+    </div>
+  </div>
+
+  <!-- Corporate advantages -->
+  <div style="max-width:880px;margin-top:40px;">
+    <h3 class="font-heading" style="font-size:18px;margin-bottom:20px;">Why Clients Choose SmartBuild</h3>
+    <div class="grid-3" style="margin-top:0;">
+      {% for adv in [
+        ('Absolute Transparency','No hidden fees or guesswork. Monitor your active project budget, material reports, and approved billing schedules in real-time.'),
+        ('AI Cost Contingency','Our proprietary machine learning estimators calculate material requirements to eliminate unexpected cost overruns.'),
+        ('Direct Site Updates','Watch your structure take shape with daily on-site photo galleries and progress notes directly from our site engineers.'),
+        ('Certified Quality Vetting','Strict structural and quality control constraints are coded into our workflows to assure first-grade building concrete.'),
+        ('On-Time Delivery','Timeline algorithms forecast critical path task milestones, helping us manage our crew to guarantee on-time keys handover.'),
+        ('Integrated Fit-Outs','From initial architectural blueprint and excavation to luxury interior cabinetry, we manage the entire project turnkey.'),
+      ] %}
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;">
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:var(--accent)">{{ adv[0] }}</div>
+        <div style="font-size:12px;color:var(--text2);line-height:1.6;">{{ adv[1] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">🏗️ SmartBuild</div>
+      <p class="footer-desc">
+        Premium Construction Engineering Company.<br>
+        Constructing custom homes, villas, and commercial spaces.<br>
+        Powered by AI-driven project intelligence.
+      </p>
+    </div>
+    <div>
+      <div class="footer-heading">Platform</div>
+      <ul class="footer-links">
+        <li><a href="/services">Services</a></li>
+        <li><a href="/login">Admin Login</a></li>
+        <li><a href="/login">Client Portal</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Company</div>
+      <ul class="footer-links">
+        <li><a href="/about">About Us</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Tech Stack</div>
+      <ul class="footer-links">
+        <li><a href="#">Flask · Python</a></li>
+        <li><a href="#">SQLite / PostgreSQL</a></li>
+        <li><a href="#">Scikit-learn · NumPy</a></li>
+        <li><a href="#">Chart.js · JS</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025–26 SmartBuild. All rights reserved.</span>
+    <span>Sleek · Secure · Intelligent</span>
+  </div>
+</footer>
+{% endblock %}

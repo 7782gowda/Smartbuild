@@ -1,0 +1,353 @@
+{% block title %}{{ project['name'] }} — Civil Engineer{% endblock %}
+
+{% block head %}
+<style>
+  .spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-top: 2px solid var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="app-shell">
+  <div class="sidebar">
+    <a href="/ce/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">🔧</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Civil Engineer</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <a href="/ce/dashboard" class="nav-item active">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>My Projects</a>
+      <a href="/field/risks" class="nav-item"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M8 2L15 14H1L8 2z"/></svg>Risk Register</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() if user else 'CE' }}</div>
+        <div><div class="user-name">{{ user.name if user else '' }}</div><div class="user-role-lbl">Civil Engineer</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+  <div class="main-content">
+    <div class="topbar">
+      <div><div class="topbar-title">{{ project['name'] }}</div><div class="topbar-sub">{{ project['location'] }} · {{ project['category'] }}</div></div>
+      <div class="topbar-right">
+        <span class="pill pill-{{ project['status'] }}">{{ project['status'].replace('_',' ')|title }}</span>
+        <a href="/ce/dashboard" class="btn btn-ghost btn-sm">← Back</a>
+      </div>
+    </div>
+    <div class="page-content">
+      <!-- KPIs -->
+      <div class="grid-4 mb-20">
+        <div class="kpi-card"><div class="kpi-label">Budget</div><div class="kpi-value text-accent">{{ project['formatted_budget'] }}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Spent</div><div class="kpi-value {% if project['total_spent']>project['budget'] %}delta-down{% else %}delta-warn{% endif %}">{{ project['formatted_spent'] }}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Progress</div><div class="kpi-value" style="color:var(--green)">{{ project['progress'] }}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">Target</div><div class="kpi-value" style="font-size:15px">{{ project['planned_end'] }}</div></div>
+      </div>
+
+      <!-- Project Specs -->
+      <div class="card mb-20" style="display:flex; gap:16px; font-size:12px; color:var(--text3); padding:10px 14px; flex-wrap:wrap; align-items:center;">
+        <span>📐 Size: <strong style="color:var(--text2);">{{ project['sqft'] or 0 }} sqft</strong></span>
+        <span style="color:rgba(255,255,255,0.15)">|</span>
+        <span>🏢 Floors: <strong style="color:var(--text2);">{{ project['floors'] or 1 }}</strong></span>
+        <span style="color:rgba(255,255,255,0.15)">|</span>
+        <span>⭐ Standard: <strong style="color:var(--text2);">{{ project['quality_standard'] or 'Standard' }}</strong></span>
+      </div>
+
+      <!-- PREMIUM AI INSIGHTS & FORECASTING GRID -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;">
+        
+        <!-- Timeline Prediction Card -->
+        <div class="card" style="border: 1px solid var(--accent); background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:18px;">🤖</span>
+              <span style="font-family:var(--font2);font-weight:600;font-size:14px;color:var(--text);">AI Timeline & Completion Forecast</span>
+            </div>
+            <span id="ce-pred-status-badge" class="pill">Calculating...</span>
+          </div>
+          
+          <div id="ce-pred-loader" style="text-align:center;padding:15px;color:var(--text3);font-size:12px;">
+            <div class="spinner"></div> Calculating dynamic forecast...
+          </div>
+          
+          <div id="ce-pred-content" style="display:none;">
+            <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin-bottom:12px;">
+              <div style="background:var(--bg3);border-radius:8px;padding:12px;">
+                <div style="font-size:10px;color:var(--text3);margin-bottom:2px;">EST. END DATE</div>
+                <div style="font-family:var(--font2);font-size:15px;font-weight:700;color:var(--accent);" id="ce-pred-est-date">-</div>
+                <div style="font-size:10px;color:var(--text3);margin-top:2px;" id="ce-pred-was-date">was -</div>
+              </div>
+              
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+                  <div style="font-size:10px;color:var(--text3);">Projected Delay</div>
+                  <div style="font-family:var(--font2);font-size:14px;font-weight:700;" id="ce-pred-delay-days">-</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:10px;text-align:center;">
+                  <div style="font-size:10px;color:var(--text3);">Days Left</div>
+                  <div style="font-family:var(--font2);font-size:14px;font-weight:700;color:var(--green);" id="ce-pred-days-left">-</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Open-Meteo weather delay alert -->
+            <div id="ce-pred-weather-alert" style="background:rgba(59,130,246,0.06);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px;font-size:11px;color:var(--text2);line-height:1.4;display:none;">
+              🌧️ Open-Meteo rain delay forecast alert.
+            </div>
+          </div>
+        </div>
+        
+        <!-- Cost & Material Forecast Card -->
+        <div class="card" style="border: 1px solid var(--orange); background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:15px;">
+            <span style="font-size:18px;">📊</span>
+            <span style="font-family:var(--font2);font-weight:600;font-size:14px;color:var(--text);">AI Cost & Material Forecast</span>
+          </div>
+          
+          <div id="ce-cost-loader" style="text-align:center;padding:15px;color:var(--text3);font-size:12px;">
+            <div class="spinner"></div> Forecasting cost and materials...
+          </div>
+          
+          <div id="ce-cost-content" style="display:none;display:grid;grid-template-columns:1fr 1fr;gap:15px;">
+            <div>
+              <!-- Dynamic Budget status comparison box -->
+              <div id="ce-budget-status-box" style="border-radius:8px;padding:10px;margin-bottom:10px;text-align:center;">
+                <div id="ce-budget-status-lbl" style="font-family:var(--font2);font-size:13px;font-weight:700;">-</div>
+                <div id="ce-budget-status-sub" style="font-size:10px;margin-top:2px;">-</div>
+              </div>
+              
+              <div style="font-size:11px;color:var(--text2);line-height:1.5;">
+                <div style="display:flex;justify-content:space-between;">
+                  <span>Budget:</span>
+                  <span id="ce-cost-budget">-</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;">
+                  <span>Spent:</span>
+                  <span id="ce-cost-spent">-</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;">
+                  <span>To complete:</span>
+                  <span style="color:var(--orange);" id="ce-cost-remaining">-</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;padding-top:4px;border-top:1px dashed var(--border);font-weight:600;">
+                  <span>Proj. Total:</span>
+                  <span id="ce-cost-expected">-</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Materials Remaining List -->
+            <div style="background:var(--bg3);border-radius:8px;padding:8px;">
+              <div style="font-size:10px;font-weight:600;color:var(--text3);margin-bottom:6px;border-bottom:1px solid var(--border);padding-bottom:2px;">
+                MATERIALS TO COMPLETE:
+              </div>
+              <div style="font-size:10px;color:var(--text2);line-height:1.4;">
+                <div>🏗️ Cement: <strong id="ce-mat-cement">-</strong> bags</div>
+                <div>⚙️ Steel: <strong id="ce-mat-steel">-</strong> MT</div>
+                <div>🏖️ Sand: <strong id="ce-mat-sand">-</strong> cum</div>
+                <div>🧱 Bricks: <strong id="ce-mat-bricks">-</strong> units</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+
+      <div class="grid-2" style="margin-top:0;align-items:start;">
+        <!-- Tasks -->
+        <div class="card">
+          <div class="font-heading" style="font-size:14px;margin-bottom:14px;">Work Packages</div>
+          {% for t in tasks %}
+          <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+              <span style="font-size:13px;font-weight:500;">{{ t['name'] }}</span>
+              <span class="pill pill-{{ t['status'] }}" style="font-size:10px;">{{ t['status'].replace('_',' ') }}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="progress-track" style="flex:1"><div class="progress-fill" style="width:{{ t['progress'] }}%;background:var(--accent)"></div></div>
+              <span style="font-size:11px;">{{ t['progress'] }}%</span>
+            </div>
+            <div style="font-size:10px;color:var(--text3);margin-top:3px;">{{ t['trade'] }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Risk log -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <div class="font-heading" style="font-size:14px;">Risk Log</div>
+            <button class="btn btn-danger btn-sm" onclick="openModal('modal-add-risk')">+ Log Risk</button>
+          </div>
+          {% for r in risks %}
+          <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+              <span style="font-weight:500;font-size:13px;">{{ r['title'] }}</span>
+              <span class="sev-{{ r['severity'] }}">{{ r['severity'].upper() }}</span>
+            </div>
+            <p style="font-size:12px;color:var(--text2);margin-bottom:5px;">{{ r['description'] }}</p>
+            <div style="font-size:11px;color:var(--accent)">✅ {{ r['mitigation'] }}</div>
+          </div>
+          {% endfor %}
+          {% if not risks %}<div style="text-align:center;padding:20px;color:var(--text3)">No risks logged yet.</div>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Risk Modal -->
+<div class="modal-overlay" id="modal-add-risk">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Log New Risk</div><button class="modal-close" onclick="closeModal('modal-add-risk')">×</button></div>
+    <input type="hidden" id="r-pid" value="{{ project['id'] }}">
+    <div class="form-group"><label class="form-label">Risk Title</label><input id="r-title" class="form-input" placeholder="e.g. Foundation stability concern"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Severity</label>
+        <select id="r-severity" class="form-select"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+      <div class="form-group"><label class="form-label">Probability (%)</label><input id="r-prob" class="form-input" type="number" value="50" min="0" max="100"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Impact (%)</label><input id="r-impact" class="form-input" type="number" value="50" min="0" max="100"></div>
+    <div class="form-group"><label class="form-label">Description</label><textarea id="r-desc" class="form-textarea" placeholder="Describe the risk in detail..."></textarea></div>
+    <div class="form-group"><label class="form-label">Mitigation Plan</label><textarea id="r-mit" class="form-textarea" placeholder="How will this risk be mitigated?"></textarea></div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="submitRisk()">Log Risk</button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+async function submitRisk() {
+  const data = {
+    project_id:  document.getElementById('r-pid').value,
+    title:       document.getElementById('r-title').value,
+    severity:    document.getElementById('r-severity').value,
+    probability: document.getElementById('r-prob').value,
+    impact:      document.getElementById('r-impact').value,
+    description: document.getElementById('r-desc').value,
+    mitigation:  document.getElementById('r-mit').value,
+  };
+  const res = await fetch('/api/risk/add', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)
+  });
+  const d = await res.json();
+  if (d.success) { showToast('Risk logged!'); closeModal('modal-add-risk'); setTimeout(()=>location.reload(),1000); }
+  else showToast('Failed to log risk','error');
+}
+
+const PROJECT_ID = {{ project['id'] }};
+async function fetchAIInsights() {
+  try {
+    // 1. Predict timeline
+    const tResp = await fetch(`/api/project/${PROJECT_ID}/predict-completion`);
+    if (tResp.ok) {
+      const tData = await tResp.json();
+      document.getElementById('ce-pred-loader').style.display = 'none';
+      document.getElementById('ce-pred-content').style.display = 'block';
+      
+      const estDate = new Date(tData.predicted_end_date);
+      const origDate = new Date(tData.original_end_date);
+      
+      document.getElementById('ce-pred-est-date').textContent = estDate.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+      document.getElementById('ce-pred-was-date').textContent = `was ${origDate.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}`;
+      
+      const delay = tData.days_difference;
+      const delayEl = document.getElementById('ce-pred-delay-days');
+      if (delay > 0) {
+        delayEl.textContent = `+${delay} days`;
+        delayEl.style.color = 'var(--red)';
+      } else {
+        delayEl.textContent = 'On Time';
+        delayEl.style.color = 'var(--green)';
+      }
+      
+      const start = new Date();
+      const diffTime = estDate - start;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      document.getElementById('ce-pred-days-left').textContent = diffDays > 0 ? diffDays : 0;
+      
+      const badge = document.getElementById('ce-pred-status-badge');
+      badge.textContent = tData.status;
+      if (tData.status === 'On Track') {
+        badge.className = 'pill pill-active';
+      } else if (tData.status === 'At Risk') {
+        badge.className = 'pill pill-warn';
+      } else {
+        badge.className = 'pill pill-danger';
+      }
+      
+      if (tData.rain_delay > 0) {
+        const wAlert = document.getElementById('ce-pred-weather-alert');
+        wAlert.style.display = 'block';
+        wAlert.innerHTML = `🌧️ <strong>Weather Delay Alert:</strong> Open-Meteo forecasted heavy rain adding <strong>+${tData.rain_delay} day(s)</strong> to schedule.`;
+      }
+    }
+  } catch(err) { console.error(err); }
+
+  try {
+    // 2. Predict cost & materials
+    const cResp = await fetch(`/api/project/${PROJECT_ID}/cost-summary`);
+    if (cResp.ok) {
+      const cData = await cResp.json();
+      document.getElementById('ce-cost-loader').style.display = 'none';
+      
+      const pmContent = document.getElementById('ce-cost-content');
+      pmContent.style.setProperty('display', 'grid', 'important');
+      
+      const formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+      
+      document.getElementById('ce-cost-budget').textContent = formatter.format(cData.budget);
+      document.getElementById('ce-cost-spent').textContent = formatter.format(cData.spent);
+      
+      const forecastCost = cData.forecast ? cData.forecast.forecasted_cost : 0;
+      document.getElementById('ce-cost-remaining').textContent = formatter.format(forecastCost);
+      
+      const expectedTotal = cData.spent + forecastCost;
+      document.getElementById('ce-cost-expected').textContent = formatter.format(expectedTotal);
+      
+      if (cData.forecast) {
+        document.getElementById('ce-mat-cement').textContent = cData.forecast.remaining_cement;
+        document.getElementById('ce-mat-steel').textContent = cData.forecast.remaining_steel;
+        document.getElementById('ce-mat-sand').textContent = cData.forecast.remaining_sand;
+        document.getElementById('ce-mat-bricks').textContent = cData.forecast.remaining_bricks;
+      }
+      
+      const statusBox = document.getElementById('ce-budget-status-box');
+      const statusLbl = document.getElementById('ce-budget-status-lbl');
+      const statusSub = document.getElementById('ce-budget-status-sub');
+      
+      const diff = cData.budget - expectedTotal;
+      if (diff >= 0) {
+        statusBox.style.background = 'rgba(16,185,129,0.08)';
+        statusBox.style.border = '1px solid var(--green)';
+        statusLbl.style.color = 'var(--green)';
+        statusLbl.textContent = '✅ Predicted Saving';
+        statusSub.style.color = 'var(--text2)';
+        statusSub.textContent = `Forecasted under-budget by ${formatter.format(diff)}`;
+      } else {
+        statusBox.style.background = 'rgba(239,68,68,0.08)';
+        statusBox.style.border = '1px solid var(--red)';
+        statusLbl.style.color = 'var(--red)';
+        statusLbl.textContent = '⚠️ Predicted Overrun';
+        statusSub.style.color = 'var(--text2)';
+        statusSub.textContent = `Forecasted over-budget by ${formatter.format(Math.abs(diff))}`;
+      }
+    }
+  } catch(err) { console.error(err); }
+}
+
+window.addEventListener('load', fetchAIInsights);
+</script>
+{% endblock %}
+{% endblock %}

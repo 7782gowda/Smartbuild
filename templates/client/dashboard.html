@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}My Projects — SmartBuild Client Portal{% endblock %}
+
+{% block body %}
+
+<!-- Client top nav -->
+<nav style="background:var(--bg2);border-bottom:1px solid var(--border);
+            padding:0 5%;height:60px;display:flex;align-items:center;
+            justify-content:space-between;position:sticky;top:0;z-index:50;">
+  <a href="/" style="font-family:var(--font2);font-size:18px;font-weight:700;
+                     text-decoration:none;color:var(--text);display:flex;
+                     align-items:center;gap:8px;">
+    🏗️ Smart<span style="color:var(--accent)">Build</span>
+    <span style="font-size:11px;color:var(--text3);font-weight:400;
+                 border-left:1px solid var(--border);padding-left:10px;">
+      Client Portal
+    </span>
+  </a>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="avatar">{{ user.name[:2].upper() if user else 'CL' }}</div>
+    <div>
+      <div style="font-size:13px;font-weight:500;">{{ user.name if user else 'Client' }}</div>
+      <div style="font-size:11px;color:var(--text3);">Client Account</div>
+    </div>
+    <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
+  </div>
+</nav>
+
+<!-- Page body -->
+<div style="padding:36px 5%;min-height:calc(100vh - 60px);background:var(--bg);">
+
+  <!-- Welcome header -->
+  <div style="margin-bottom:28px;">
+    <h1 style="font-family:var(--font2);font-size:22px;font-weight:700;margin-bottom:6px;">
+      Welcome back, {{ user.name if user else 'Client' }} 👋
+    </h1>
+    <p style="color:var(--text2);font-size:14px;">
+      Real-time progress, budget status, and milestone tracking for your projects.
+    </p>
+  </div>
+
+  <!-- Portfolio summary -->
+  {% if projects %}
+  <div class="grid-4 mb-20">
+    <div class="kpi-card">
+      <div class="kpi-label">Your Projects</div>
+      <div class="kpi-value text-accent">{{ projects|length }}</div>
+      <div class="kpi-sub">Active contracts</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Contract Value</div>
+      <div class="kpi-value" style="color:var(--purple);">
+        ₹{{ "%.1f"|format(projects|sum(attribute='budget')/10000000) }}Cr
+      </div>
+      <div class="kpi-sub">Across all projects</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Completion</div>
+      <div class="kpi-value" style="color:var(--green);">
+        {{ "%.0f"|format(projects|sum(attribute='progress')/projects|length) }}%
+      </div>
+      <div class="kpi-sub">Portfolio average</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">On Track</div>
+      <div class="kpi-value" style="color:var(--green);">
+        {{ projects|selectattr('status','eq','on_track')|list|length }}
+        / {{ projects|length }}
+      </div>
+      <div class="kpi-sub">Projects on schedule</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Project cards -->
+  <div class="grid-2" style="margin-top:0;">
+    {% for p in projects %}
+    <div class="card card-hoverable"
+         onclick="location.href='/client/project/{{ p['id'] }}'">
+
+      <!-- Header -->
+      <div style="display:flex;justify-content:space-between;
+                  align-items:flex-start;margin-bottom:12px;">
+        <div>
+          <div style="font-family:var(--font2);font-size:16px;
+                      font-weight:600;margin-bottom:4px;">
+            {{ p['name'] }}
+          </div>
+          <div style="font-size:12px;color:var(--text2);">
+            📍 {{ p['location'] }} &nbsp;·&nbsp; {{ p['category'] }}
+          </div>
+        </div>
+        <span class="pill pill-{{ p['status'] }}">
+          {{ p['status'].replace('_',' ')|title }}
+        </span>
+      </div>
+
+      <!-- Description -->
+      <p style="font-size:13px;color:var(--text2);margin-bottom:16px;
+                min-height:38px;line-height:1.6;">
+        {{ p['description'] or 'No description.' }}
+      </p>
+
+      <!-- Progress bar -->
+      <div style="margin-bottom:6px;">
+        <div style="display:flex;justify-content:space-between;
+                    font-size:12px;margin-bottom:5px;">
+          <span style="color:var(--text3);">Overall completion</span>
+          <span style="font-weight:600;
+                       color:{% if p['status']=='on_track' %}var(--green)
+                              {% elif p['status']=='at_risk' %}var(--orange)
+                              {% else %}var(--red){% endif %}">
+            {{ p['progress'] }}%
+          </span>
+        </div>
+        <div class="progress-track" style="height:8px;">
+          <div class="progress-fill" data-w="{{ p['progress'] }}"
+               style="background:{% if p['status']=='on_track' %}var(--green)
+                                 {% elif p['status']=='at_risk' %}var(--orange)
+                                 {% else %}var(--red){% endif %};width:0%;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Budget and dates -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+        <div style="background:var(--bg3);border-radius:8px;padding:10px;">
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;
+                      letter-spacing:.7px;margin-bottom:4px;">Contract Value</div>
+          <div style="font-family:var(--font2);font-weight:600;color:var(--accent);">
+            ₹{{ "%.2f"|format(p['budget']/10000000) }}Cr
+          </div>
+        </div>
+        <div style="background:var(--bg3);border-radius:8px;padding:10px;">
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;
+                      letter-spacing:.7px;margin-bottom:4px;">Expenditure</div>
+          <div style="font-family:var(--font2);font-weight:600;
+                      color:{% if p['spent']>p['budget'] %}var(--red)
+                             {% else %}var(--orange){% endif %}">
+            ₹{{ "%.2f"|format(p['spent']/10000000) }}Cr
+          </div>
+        </div>
+      </div>
+
+      <!-- Target date -->
+      <div style="margin-top:12px;font-size:11px;color:var(--text3);
+                  display:flex;justify-content:space-between;">
+        <span>Started: <strong style="color:var(--text2)">{{ p['start_date'] }}</strong></span>
+        <span>Target: <strong style="color:var(--text2)">{{ p['planned_end'] }}</strong></span>
+      </div>
+
+      <!-- View link -->
+      <div style="margin-top:14px;text-align:right;">
+        <span style="font-size:12px;color:var(--accent);font-weight:500;">
+          View Details →
+        </span>
+      </div>
+    </div>
+    {% endfor %}
+
+    {% if not projects %}
+    <div style="grid-column:span 2;text-align:center;padding:72px 20px;color:var(--text3);">
+      <div style="font-size:32px;margin-bottom:16px;">🏗️</div>
+      <div style="font-size:16px;font-weight:500;color:var(--text2);margin-bottom:8px;">
+        No projects assigned yet
+      </div>
+      <p style="font-size:13px;">
+        Contact your project manager to get started.
+      </p>
+    </div>
+    {% endif %}
+  </div>
+
+</div><!-- /page body -->
+
+{% endblock %}

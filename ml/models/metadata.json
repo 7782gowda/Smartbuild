@@ -1,0 +1,53 @@
+{
+  "cost_features": [
+    "area_sqft",
+    "category_idx",
+    "location_idx",
+    "floors",
+    "quality_idx"
+  ],
+  "timeline_features": [
+    "area_sqft",
+    "category_idx",
+    "floors",
+    "workers"
+  ],
+  "risk_features": [
+    "budget_util",
+    "progress",
+    "rain_mm",
+    "wind_kmh",
+    "temp_c",
+    "cement_gap",
+    "steel_gap",
+    "worker_ratio",
+    "category_idx",
+    "has_issues"
+  ],
+  "categories": [
+    "Residential",
+    "Commercial",
+    "Industrial",
+    "Infrastructure"
+  ],
+  "locations": [
+    "Bengaluru",
+    "Chennai",
+    "Mumbai",
+    "Mysuru",
+    "Tumakuru",
+    "Hyderabad",
+    "Pune",
+    "Delhi"
+  ],
+  "qualities": [
+    "Standard",
+    "Premium",
+    "Luxury"
+  ],
+  "risk_labels": [
+    "low",
+    "medium",
+    "high"
+  ]
+}

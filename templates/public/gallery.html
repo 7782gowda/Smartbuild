@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Our Work — SmartBuild Gallery{% endblock %}
+{% block body %}
+<nav class="nav">
+  <a href="/" class="nav-logo">🏗️ Smart<span class="accent">Build</span></a>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="/services">Services</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/brochures">Brochures</a>
+    <a href="/estimate">Free Estimate</a>
+    <a href="/about">About</a>
+    <a href="/contact">Contact</a>
+    <a href="/login" class="btn-nav-primary">Login →</a>
+  </div>
+</nav>
+
+<section style="padding:100px 5% 60px;">
+  <div style="text-align:center;max-width:600px;margin:0 auto 40px;">
+    <p class="section-label">Our Work</p>
+    <h1 class="section-title">Project Gallery</h1>
+    <p class="section-sub">
+      A showcase of our completed and ongoing construction projects —
+      photos and videos direct from our project sites.
+    </p>
+  </div>
+
+  <!-- Category filter -->
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:32px;" id="filter-bar">
+    <button class="btn btn-blue btn-sm" onclick="filterGallery('all')"   id="gf-all">All</button>
+    <button class="btn btn-ghost btn-sm" onclick="filterGallery('Work')"  id="gf-Work">Work</button>
+    <button class="btn btn-ghost btn-sm" onclick="filterGallery('Team')"  id="gf-Team">Team</button>
+    <button class="btn btn-ghost btn-sm" onclick="filterGallery('Completed')" id="gf-Completed">Completed</button>
+  </div>
+
+  {% if items %}
+  <div id="gallery-grid"
+       style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+              gap:20px;max-width:1200px;margin:0 auto;">
+    {% for item in items %}
+    <div class="gallery-item card card-hoverable"
+         data-cat="{{ item['category'] }}"
+         style="padding:0;overflow:hidden;cursor:pointer;"
+         onclick="openGalleryLightbox('{{ item['id'] }}')">
+
+      <!-- Thumbnail -->
+      {% if item['youtube_url'] %}
+      {% set yt_id = item['youtube_url'].split('v=')[-1].split('&')[0] if 'v=' in item['youtube_url'] else item['youtube_url'].split('/')[-1] %}
+      <div style="position:relative;height:200px;background:#000;overflow:hidden;">
+        <img src="https://img.youtube.com/vi/{{ yt_id }}/hqdefault.jpg"
+             alt="{{ item['title'] }}"
+             style="width:100%;height:100%;object-fit:cover;opacity:.85;">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+          <div style="width:56px;height:56px;background:rgba(255,0,0,0.85);border-radius:50%;
+                      display:flex;align-items:center;justify-content:center;">
+            <div style="width:0;height:0;border-style:solid;border-width:10px 0 10px 18px;
+                        border-color:transparent transparent transparent #fff;margin-left:4px;"></div>
+          </div>
+        </div>
+        <div style="position:absolute;top:8px;right:8px;background:rgba(255,0,0,0.85);
+                    color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;">
+          YouTube
+        </div>
+      </div>
+      {% elif item['filename'] %}
+      <div style="height:200px;overflow:hidden;background:var(--bg3);">
+        <img src="/uploads/{{ item['filename'] }}"
+             alt="{{ item['title'] }}"
+             style="width:100%;height:100%;object-fit:cover;transition:transform .3s;"
+             onmouseover="this.style.transform='scale(1.04)'"
+             onmouseout="this.style.transform='scale(1)'">
+      </div>
+      {% else %}
+      <div style="height:200px;background:var(--bg3);display:flex;align-items:center;
+                  justify-content:center;font-size:40px;">🏗️</div>
+      {% endif %}
+
+      <!-- Info -->
+      <div style="padding:14px 16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <div style="font-family:var(--font2);font-size:14px;font-weight:600;
+                      color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+            {{ item['title'] }}
+          </div>
+          <span style="background:rgba(99,102,241,0.1);color:#a5b4fc;
+                        padding:2px 8px;border-radius:8px;font-size:10px;font-weight:600;
+                        flex-shrink:0;margin-left:8px;">
+            {{ item['category'] }}
+          </span>
+        </div>
+        {% if item['description'] %}
+        <div style="font-size:12px;color:var(--text2);line-height:1.6;">
+          {{ item['description'][:100] }}{% if item['description']|length > 100 %}…{% endif %}
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div style="text-align:center;padding:72px 20px;">
+    <div style="font-size:48px;margin-bottom:16px;">📷</div>
+    <div style="font-size:18px;font-weight:500;color:var(--text2);margin-bottom:8px;">
+      Gallery coming soon
+    </div>
+    <p style="font-size:14px;color:var(--text3);">
+      Our team is uploading project photos and videos. Check back soon!
+    </p>
+  </div>
+  {% endif %}
+</section>
+
+<!-- CTA section -->
+<section style="background:var(--bg2);border-top:1px solid var(--border);
+                border-bottom:1px solid var(--border);padding:60px 5%;text-align:center;">
+  <h2 style="font-family:var(--font2);font-size:24px;font-weight:700;margin-bottom:12px;">
+    Ready to start your project?
+  </h2>
+  <p style="color:var(--text2);font-size:15px;margin-bottom:24px;max-width:480px;margin-left:auto;margin-right:auto;">
+    Get a free AI-powered cost estimate for your construction project in seconds.
+  </p>
+  <div style="display:flex;gap:12px;justify-content:center;">
+    <a href="/estimate" class="btn btn-blue">Get Free Estimate →</a>
+    <a href="/contact"  class="btn btn-ghost">Contact Us</a>
+  </div>
+</section>
+
+<!-- Lightbox -->
+<div id="gallery-lightbox"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.94);
+            z-index:500;align-items:center;justify-content:center;padding:20px;"
+     onclick="if(event.target===this)closeGalleryLb()">
+  <div style="max-width:900px;width:100%;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div id="glb-title" style="font-family:var(--font2);font-size:16px;font-weight:600;color:#fff;"></div>
+      <button onclick="closeGalleryLb()"
+              style="background:none;border:none;color:#fff;font-size:28px;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <div id="glb-content" style="max-height:75vh;display:flex;align-items:center;justify-content:center;"></div>
+    <div id="glb-desc" style="margin-top:12px;font-size:13px;color:#ccc;text-align:center;"></div>
+  </div>
+</div>
+
+<!-- Store items as JSON for lightbox -->
+<script id="gallery-data" type="application/json">
+{{ items_json|safe }}
+</script>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">🏗️ SmartBuild</div>
+      <p class="footer-desc">
+        Premium Construction Engineering Company.<br>
+        Constructing custom homes, villas, and commercial spaces.<br>
+        Powered by AI-driven project intelligence.
+      </p>
+    </div>
+    <div>
+      <div class="footer-heading">Platform</div>
+      <ul class="footer-links">
+        <li><a href="/services">Services</a></li>
+        <li><a href="/login">Admin Login</a></li>
+        <li><a href="/login">Client Portal</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Company</div>
+      <ul class="footer-links">
+        <li><a href="/about">About Us</a></li>
+        <li><a href="/contact">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-heading">Tech Stack</div>
+      <ul class="footer-links">
+        <li><a href="#">Flask · Python</a></li>
+        <li><a href="#">SQLite / PostgreSQL</a></li>
+        <li><a href="#">Scikit-learn · NumPy</a></li>
+        <li><a href="#">Chart.js · JS</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025–26 SmartBuild. All rights reserved.</span>
+    <span>Sleek · Secure · Intelligent</span>
+  </div>
+</footer>
+
+{% block scripts %}
+<script>
+const galleryItems = JSON.parse(document.getElementById('gallery-data').textContent);
+
+function filterGallery(cat) {
+  document.querySelectorAll('.gallery-item').forEach(el => {
+    el.style.display = (cat === 'all' || el.dataset.cat === cat) ? 'block' : 'none';
+  });
+  document.querySelectorAll('[id^="gf-"]').forEach(btn => {
+    btn.className = btn.id === 'gf-' + cat ? 'btn btn-blue btn-sm' : 'btn btn-ghost btn-sm';
+  });
+}
+
+function openGalleryLightbox(id) {
+  const item = galleryItems.find(i => String(i.id) === String(id));
+  if (!item) return;
+  const lb = document.getElementById('gallery-lightbox');
+  const content = document.getElementById('glb-content');
+  document.getElementById('glb-title').textContent = item.title;
+  document.getElementById('glb-desc').textContent  = item.description || '';
+  content.innerHTML = '';
+
+  if (item.youtube_url) {
+    const ytId = item.youtube_url.includes('v=')
+      ? item.youtube_url.split('v=')[1].split('&')[0]
+      : item.youtube_url.split('/').pop();
+    const iframe = document.createElement('iframe');
+    iframe.src    = 'https://www.youtube.com/embed/' + ytId + '?autoplay=1';
+    iframe.allow  = 'autoplay; encrypted-media';
+    iframe.allowFullscreen = true;
+    iframe.style.cssText = 'width:100%;height:500px;border:none;border-radius:10px;';
+    content.appendChild(iframe);
+  } else if (item.filename) {
+    const img = document.createElement('img');
+    img.src = '/uploads/' + item.filename;
+    img.style.cssText = 'max-width:100%;max-height:70vh;border-radius:10px;object-fit:contain;';
+    content.appendChild(img);
+  }
+
+  lb.style.display = 'flex';
+}
+
+function closeGalleryLb() {
+  const lb = document.getElementById('gallery-lightbox');
+  lb.style.display = 'none';
+  document.getElementById('glb-content').innerHTML = '';
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeGalleryLb(); });
+</script>
+{% endblock %}
+{% endblock %}

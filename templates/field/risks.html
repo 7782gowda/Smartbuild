@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Risk Register — SmartBuild{% endblock %}
+{% block body %}
+<div class="app-shell">
+
+  {% if user and user['role'] == 'civil_engineer' %}
+  <div class="sidebar">
+    <a href="/ce/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">🔧</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Civil Engineer</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <div class="nav-section">My Work</div>
+      <a href="/ce/dashboard" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        My Projects
+      </a>
+      <a href="/field/risks" class="nav-item active">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M8 2L15 14H1L8 2z"/><line x1="8" y1="7" x2="8" y2="10"/><circle cx="8" cy="12" r=".5" fill="currentColor"/></svg>
+        Risk Register
+      </a>
+      <a href="/admin/ai-tools" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+        AI Tools
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() }}</div>
+        <div><div class="user-name">{{ user.name }}</div><div class="user-role-lbl">Civil Engineer</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+
+  {% elif user and user['role'] == 'site_engineer' %}
+  <div class="sidebar">
+    <a href="/se/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">📷</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Site Engineer</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <div class="nav-section">My Work</div>
+      <a href="/se/dashboard" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        My Projects
+      </a>
+      <a href="/field/risks" class="nav-item active">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M8 2L15 14H1L8 2z"/><line x1="8" y1="7" x2="8" y2="10"/><circle cx="8" cy="12" r=".5" fill="currentColor"/></svg>
+        Risk Register
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() }}</div>
+        <div><div class="user-name">{{ user.name }}</div><div class="user-role-lbl">Site Engineer</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  {% set active = 'risks' %}
+  {% include "admin/_sidebar.html" %}
+  {% endif %}
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Risk Register</div>
+        <div class="topbar-sub">{{ risks|length }} risk(s) across your assigned projects</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-danger btn-sm" onclick="openModal('modal-add-risk')">
+          + Log New Risk
+        </button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Summary counts -->
+      {% set high_r   = risks|selectattr('severity','eq','high')  |list %}
+      {% set medium_r = risks|selectattr('severity','eq','medium')|list %}
+      {% set low_r    = risks|selectattr('severity','eq','low')   |list %}
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
+        <div style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:10px;padding:12px 22px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:26px;font-weight:700;color:var(--red);">{{ high_r|length }}</div>
+          <div style="font-size:11px;color:var(--text3);">High</div>
+        </div>
+        <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:12px 22px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:26px;font-weight:700;color:var(--orange);">{{ medium_r|length }}</div>
+          <div style="font-size:11px;color:var(--text3);">Medium</div>
+        </div>
+        <div style="background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);border-radius:10px;padding:12px 22px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:26px;font-weight:700;color:var(--green);">{{ low_r|length }}</div>
+          <div style="font-size:11px;color:var(--text3);">Low</div>
+        </div>
+      </div>
+
+      <!-- Risks list -->
+      {% if risks %}
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        {% for r in risks %}
+        <div class="card" style="border-left:3px solid {% if r['severity']=='high' %}var(--red){% elif r['severity']=='medium' %}var(--orange){% else %}var(--green){% endif %};border-radius:0 12px 12px 0;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:12px;flex-wrap:wrap;">
+            <div>
+              <div class="font-heading" style="font-size:14px;margin-bottom:3px;">{{ r['title'] }}</div>
+              <div style="font-size:11px;color:var(--accent);">📁 {{ r['project_name'] }}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+              <span class="sev-{{ r['severity'] }}">{{ r['severity'].upper() }}</span>
+              <span style="font-size:11px;color:var(--text3);">P: {{ r['probability'] }}% · I: {{ r['impact'] }}%</span>
+            </div>
+          </div>
+          <p style="font-size:13px;color:var(--text2);margin-bottom:8px;line-height:1.6;">{{ r['description'] }}</p>
+          <div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--accent);">
+            ✅ Mitigation: {{ r['mitigation'] }}
+          </div>
+          <div style="font-size:10px;color:var(--text3);margin-top:6px;">Logged: {{ r['created_at'][:16] }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:60px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;">
+        <div style="font-size:36px;margin-bottom:12px;">✅</div>
+        <div style="font-size:15px;font-weight:500;color:var(--text2);margin-bottom:6px;">No risks logged yet</div>
+        <p style="font-size:13px;color:var(--text3);">Use the button above to log any risks you identify on site.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- LOG RISK MODAL -->
+<div class="modal-overlay" id="modal-add-risk">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Log New Risk</div>
+      <button class="modal-close" onclick="closeModal('modal-add-risk')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Project *</label>
+      <select id="r-pid" class="form-select">
+        {% for p in projects %}
+        <option value="{{ p['id'] }}">{{ p['name'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Risk Title *</label>
+      <input id="r-title" class="form-input" placeholder="e.g. Foundation stability concern">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Severity</label>
+        <select id="r-sev" class="form-select">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Probability (%)</label>
+        <input id="r-prob" class="form-input" type="number" value="50" min="0" max="100">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Impact (%)</label>
+      <input id="r-impact" class="form-input" type="number" value="50" min="0" max="100">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description *</label>
+      <textarea id="r-desc" class="form-textarea" rows="2" placeholder="Describe the risk in detail..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mitigation Plan *</label>
+      <textarea id="r-mit" class="form-textarea" rows="2" placeholder="How will this risk be addressed?"></textarea>
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="submitFieldRisk()">Log Risk</button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+async function submitFieldRisk() {
+  const data = {
+    project_id:  document.getElementById('r-pid').value,
+    title:       document.getElementById('r-title').value.trim(),
+    severity:    document.getElementById('r-sev').value,
+    probability: parseInt(document.getElementById('r-prob').value),
+    impact:      parseInt(document.getElementById('r-impact').value),
+    description: document.getElementById('r-desc').value.trim(),
+    mitigation:  document.getElementById('r-mit').value.trim(),
+  };
+  if (!data.title || !data.description || !data.mitigation) {
+    showToast('Please fill all required fields.', 'error'); return;
+  }
+  const res = await fetch('/field/risk/add', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(data)
+  });
+  const d = await res.json();
+  if (d.success) {
+    showToast('Risk logged!');
+    closeModal('modal-add-risk');
+    setTimeout(() => location.reload(), 900);
+  } else {
+    showToast('Failed to log risk.', 'error');
+  }
+}
+</script>
+{% endblock %}
+{% endblock %}

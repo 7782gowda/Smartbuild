@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Search — SmartBuild{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% set active = 'search' %}
+  {% include "admin/_sidebar.html" %}
+
+  <div class="main-content">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title">Search &amp; Filter</div>
+        <div class="topbar-sub">Find projects by name, location, status or category</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-reg-client')">
+          + Register Client
+        </button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- Search form -->
+      <form method="GET" action="/admin/search">
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;
+                    background:var(--bg2);border:1px solid var(--border);
+                    border-radius:12px;padding:16px;margin-bottom:24px;">
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Search</label>
+            <input name="q" class="form-input"
+                   value="{{ q }}"
+                   placeholder="Project name, location, description…">
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+              <option value="">All Statuses</option>
+              {% for s in [('on_track','On Track'),('at_risk','At Risk'),('delayed','Delayed')] %}
+              <option value="{{ s[0] }}" {% if status==s[0] %}selected{% endif %}>{{ s[1] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Category</label>
+            <select name="category" class="form-select">
+              <option value="">All Categories</option>
+              {% for c in ['Commercial','Residential','Infrastructure','Industrial'] %}
+              <option value="{{ c }}" {% if category==c %}selected{% endif %}>{{ c }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div style="display:flex;align-items:flex-end;">
+            <button type="submit" class="btn btn-blue" style="height:38px;white-space:nowrap;">
+              🔍 Search
+            </button>
+          </div>
+
+        </div>
+      </form>
+
+      <!-- Results -->
+      {% if q or status or category %}
+      <div style="margin-bottom:12px;font-size:13px;color:var(--text2);">
+        Found <strong style="color:var(--text)">{{ projects|length }}</strong> project(s)
+        {% if q %}matching "<strong style="color:var(--accent)">{{ q }}</strong>"{% endif %}
+        {% if status %}· Status: <strong style="color:var(--text)">{{ status.replace('_',' ')|title }}</strong>{% endif %}
+        {% if category %}· Category: <strong style="color:var(--text)">{{ category }}</strong>{% endif %}
+      </div>
+
+      {% if projects %}
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th><th>Client</th><th>Category</th>
+                <th>Location</th><th>Budget</th><th>Progress</th>
+                <th>Status</th><th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in projects %}
+              <tr style="cursor:pointer" onclick="location.href='/admin/project/{{ p['id'] }}'">
+                <td style="font-weight:500">{{ p['name'] }}</td>
+                <td style="color:var(--text2)">{{ p['client_name'] }}</td>
+                <td>
+                  <span style="background:rgba(99,102,241,0.1);color:#a5b4fc;
+                                padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;">
+                    {{ p['category'] }}
+                  </span>
+                </td>
+                <td style="color:var(--text2)">{{ p['location'] }}</td>
+                <td>₹{{ "%.1f"|format(p['budget']/10000000) }}Cr</td>
+                <td style="min-width:120px">
+                  <div style="display:flex;align-items:center;gap:7px;">
+                    <div class="progress-track" style="flex:1">
+                      <div class="progress-fill" data-w="{{ p['progress'] }}"
+                           style="background:{% if p['status']=='on_track' %}var(--green)
+                                             {% elif p['status']=='at_risk' %}var(--orange)
+                                             {% else %}var(--red){% endif %};width:0%">
+                      </div>
+                    </div>
+                    <span style="font-size:11px">{{ p['progress'] }}%</span>
+                  </div>
+                </td>
+                <td><span class="pill pill-{{ p['status'] }}">{{ p['status'].replace('_',' ')|title }}</span></td>
+                <td>
+                  <a href="/admin/project/{{ p['id'] }}"
+                     class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">View</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% else %}
+      <div style="text-align:center;padding:60px;background:var(--bg2);
+                  border:1px solid var(--border);border-radius:12px;">
+        <div style="font-size:36px;margin-bottom:12px;">🔍</div>
+        <div style="font-size:15px;font-weight:500;color:var(--text2);margin-bottom:6px;">
+          No projects found
+        </div>
+        <p style="font-size:13px;color:var(--text3);">
+          Try a different search term or clear the filters.
+        </p>
+        <a href="/admin/search" class="btn btn-ghost btn-sm" style="margin-top:16px;">Clear Search</a>
+      </div>
+      {% endif %}
+
+      {% else %}
+      <!-- Empty state — show all quick filters -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;">
+        {% for label, s, colour in [
+          ('On Track',   'on_track', 'var(--green)'),
+          ('At Risk',    'at_risk',  'var(--orange)'),
+          ('Delayed',    'delayed',  'var(--red)'),
+        ] %}
+        <a href="/admin/search?status={{ s }}"
+           style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+                  padding:14px 16px;text-decoration:none;display:flex;align-items:center;gap:10px;
+                  transition:border-color .15s;"
+           onmouseover="this.style.borderColor='var(--border2)'"
+           onmouseout="this.style.borderColor='var(--border)'">
+          <div style="width:10px;height:10px;border-radius:50%;background:{{ colour }};flex-shrink:0;"></div>
+          <span style="font-size:13px;font-weight:500;color:var(--text);">{{ label }}</span>
+        </a>
+        {% endfor %}
+        {% for cat in ['Commercial','Residential','Infrastructure','Industrial'] %}
+        <a href="/admin/search?category={{ cat }}"
+           style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;
+                  padding:14px 16px;text-decoration:none;display:flex;align-items:center;gap:10px;
+                  transition:border-color .15s;"
+           onmouseover="this.style.borderColor='var(--border2)'"
+           onmouseout="this.style.borderColor='var(--border)'">
+          <span style="font-size:13px;font-weight:500;color:var(--text);">{{ cat }}</span>
+        </a>
+        {% endfor %}
+      </div>
+      <div style="text-align:center;padding:32px;color:var(--text3);font-size:13px;">
+        Enter a search term or click a quick filter above to find projects.
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+
+<!-- Register Client Modal -->
+<div class="modal-overlay" id="modal-reg-client">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Register New Client</div>
+      <button class="modal-close" onclick="closeModal('modal-reg-client')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Company / Client Name *</label>
+      <input id="rc-name" class="form-input" placeholder="e.g. Prestige Estates">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email Address *</label>
+      <input id="rc-email" class="form-input" type="email" placeholder="contact@prestige.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Initial Password *</label>
+      <input id="rc-pass" class="form-input" type="password" placeholder="Set a secure password">
+    </div>
+    <div style="background:rgba(59,130,246,0.06);border:1px solid rgba(59,130,246,0.15);
+                border-radius:8px;padding:10px 12px;font-size:12px;color:var(--text2);margin-bottom:14px;">
+      The client will use these credentials to log into the Client Portal and track their projects.
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;"
+            onclick="registerClient()">
+      Create Client Account
+    </button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+async function registerClient() {
+  const name  = document.getElementById('rc-name').value.trim();
+  const email = document.getElementById('rc-email').value.trim();
+  const pass  = document.getElementById('rc-pass').value;
+  if (!name || !email || !pass) { showToast('All fields are required.','error'); return; }
+
+  const res = await fetch('/api/admin/client/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email, password: pass })
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast('Client account created!');
+    closeModal('modal-reg-client');
+    document.getElementById('rc-name').value  = '';
+    document.getElementById('rc-email').value = '';
+    document.getElementById('rc-pass').value  = '';
+  } else {
+    showToast(data.error || 'Registration failed.', 'error');
+  }
+}
+</script>
+{% endblock %}
+{% endblock %}

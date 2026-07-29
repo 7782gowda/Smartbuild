@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Login — SmartBuild{% endblock %}
+
+{% block body %}
+<div class="login-wrap">
+  <div class="login-card">
+
+    <div class="login-logo">
+      <a href="/" style="text-decoration:none;color:var(--text);">
+        🏗️ Smart<span style="color:#3b82f6">Build</span>
+      </a>
+    </div>
+
+    <div class="login-title">Welcome back</div>
+    <div class="login-sub">Sign in to your construction management portal</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="/login">
+      <div class="form-group">
+        <label class="form-label">Email address</label>
+        <input type="email" name="email" class="form-input"
+               placeholder="you@company.com" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-input"
+               placeholder="••••••••" required autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-blue"
+              style="width:100%;justify-content:center;margin-top:4px;">
+        Sign In →
+      </button>
+    </form>
+
+    <!-- <div class="demo-box">
+      <strong>Admin:</strong> admin@smartbuild.com / admin123<br>
+      <strong>Project Manager:</strong> pm@smartbuild.com / pm123<br>
+      <strong>Site Engineer:</strong> site@smartbuild.com / site123<br>
+      <strong>Civil Engineer:</strong> engineer@smartbuild.com / eng123<br>
+      <strong>Receptionist:</strong> reception@smartbuild.com / rec123<br>
+      <strong>Client (Oberoi):</strong> client@oberoi.com / client123<br>
+      <strong>Client (Horizon):</strong> client@horizon.com / client123
+    </div> -->
+
+    <p style="text-align:center;margin-top:20px;font-size:12px;color:var(--text3)">
+      <a href="/" style="color:var(--accent)">← Back to website</a>
+    </p>
+
+  </div>
+</div>
+{% endblock %}

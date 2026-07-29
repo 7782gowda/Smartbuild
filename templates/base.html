@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SmartBuild — Smart Construction Platform{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% block body %}{% endblock %}
+  <script src="/static/js/main.js"></script>
+
+  <!-- ── CHATBOT FLOATING WIDGET ── -->
+  <div id="chatbot-wrapper" style="position:fixed;bottom:35px;right:35px;z-index:9999;font-family:var(--font1);">
+    <!-- Chatbot Window -->
+    <div id="chatbot-window" style="display:none;width:380px;height:520px;background:rgba(18,24,38,0.95);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,0.5);flex-direction:column;overflow:hidden;margin-bottom:16px;transition:opacity 0.2s ease;">
+      <!-- Window Header -->
+      <div style="background:var(--bg3);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:18px;">🏗️</span>
+          <div>
+            <div style="font-weight:600;font-size:14px;color:var(--text);display:flex;align-items:center;gap:6px;">
+              SmartBuild Assistant
+              <span style="width:8px;height:8px;background:#10b981;border-radius:50%;display:inline-block;animation:pulse-dot 2s infinite;"></span>
+            </div>
+            <div style="font-size:11px;color:var(--text3);">AI Project Advisor • Online</div>
+          </div>
+        </div>
+        <button onclick="toggleChatbot()" style="background:none;border:none;color:var(--text2);font-size:22px;cursor:pointer;line-height:1;padding:4px;transition:color 0.2s;" onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--text2)'">×</button>
+      </div>
+
+      <!-- Messages Container -->
+      <div id="chatbot-messages" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;">
+        <!-- Welcome Message -->
+        <div style="align-self:flex-start;max-width:85%;background:var(--bg2);border:1px solid var(--border);border-radius:12px;border-top-left-radius:2px;padding:10px 14px;font-size:13px;line-height:1.6;color:var(--text2);">
+          Hi! I'm your SmartBuild AI assistant. Ask me anything about our construction services, pricing per sq.ft, supply partners, project timelines, or client tracking portals!
+        </div>
+        
+        <!-- Suggestion Pills -->
+        <div id="chatbot-suggestions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+          <button onclick="askSuggestion('What are your construction services?')" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;color:var(--accent);cursor:pointer;transition:all 0.2s;outline:none;" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background='var(--bg3)'">What are your services?</button>
+          <button onclick="askSuggestion('What is the cost per square foot?')" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;color:var(--accent);cursor:pointer;transition:all 0.2s;outline:none;" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background='var(--bg3)'">Cost per sq.ft?</button>
+          <button onclick="askSuggestion('Where do you construct buildings?')" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;color:var(--accent);cursor:pointer;transition:all 0.2s;outline:none;" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background='var(--bg3)'">Where do you build?</button>
+          <button onclick="askSuggestion('What materials do you use?')" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;color:var(--accent);cursor:pointer;transition:all 0.2s;outline:none;" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background='var(--bg3)'">Materials used?</button>
+          <button onclick="askSuggestion('How does the client progress portal work?')" style="background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:6px 12px;font-size:11px;color:var(--accent);cursor:pointer;transition:all 0.2s;outline:none;" onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background='var(--bg3)'">How does the portal work?</button>
+        </div>
+      </div>
+
+      <!-- Input Footer -->
+      <div style="background:var(--bg3);border-top:1px solid var(--border);padding:12px;display:flex;gap:8px;align-items:center;">
+        <input type="text" id="chatbot-input" placeholder="Ask about services, costs, timelines..." style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--text);outline:none;transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'" onkeydown="if(event.key==='Enter') sendChatMessage()">
+        <button onclick="sendChatMessage()" style="background:var(--accent);border:none;border-radius:8px;color:#fff;padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:transform 0.1s, opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'" onmousedown="this.style.transform='scale(0.95)'" onmouseup="this.style.transform='scale(1)'">Send 🚀</button>
+      </div>
+    </div>
+
+    <!-- Chatbot Floating Toggle Button -->
+    <div onclick="toggleChatbot()" style="display:flex;align-items:center;gap:10px;background:linear-gradient(135deg, var(--accent) 0%, #1e40af 100%);border-radius:30px;padding:12px 22px;box-shadow:0 6px 20px rgba(37,99,235,0.4);cursor:pointer;transition:all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);user-select:none;" onmouseover="this.style.transform='translateY(-3px) scale(1.05)'" onmouseout="this.style.transform='none'">
+      <span style="font-size:20px;line-height:1;">💬</span>
+      <span style="font-weight:600;font-size:13px;color:#fff;letter-spacing:0.5px;">Ask SmartBuild AI</span>
+    </div>
+  </div>
+
+  <style>
+  @keyframes pulse-dot {
+    0% { transform: scale(0.9); opacity: 1; }
+    50% { transform: scale(1.2); opacity: 0.5; }
+    100% { transform: scale(0.9); opacity: 1; }
+  }
+  </style>
+
+  <script>
+  function toggleChatbot() {
+    const win = document.getElementById('chatbot-window');
+    if (win.style.display === 'none' || win.style.display === '') {
+      win.style.display = 'flex';
+      setTimeout(() => { win.style.opacity = '1'; }, 10);
+      document.getElementById('chatbot-input').focus();
+    } else {
+      win.style.opacity = '0';
+      setTimeout(() => { win.style.display = 'none'; }, 200);
+    }
+  }
+
+  function askSuggestion(question) {
+    document.getElementById('chatbot-input').value = question;
+    sendChatMessage();
+  }
+
+  async function sendChatMessage() {
+    const inputEl = document.getElementById('chatbot-input');
+    const msgText = inputEl.value.trim();
+    if (!msgText) return;
+
+    // Clear input
+    inputEl.value = '';
+
+    // Append user message
+    const msgContainer = document.getElementById('chatbot-messages');
+    
+    // Hide suggestion pills once user starts chatting
+    const suggestions = document.getElementById('chatbot-suggestions');
+    if (suggestions) {
+      suggestions.style.display = 'none';
+    }
+
+    const userBubble = document.createElement('div');
+    userBubble.style.alignSelf = 'flex-end';
+    userBubble.style.maxWidth = '85%';
+    userBubble.style.background = 'var(--accent)';
+    userBubble.style.color = '#fff';
+    userBubble.style.borderRadius = '12px';
+    userBubble.style.borderTopRightRadius = '2px';
+    userBubble.style.padding = '10px 14px';
+    userBubble.style.fontSize = '13px';
+    userBubble.style.lineHeight = '1.6';
+    userBubble.textContent = msgText;
+    msgContainer.appendChild(userBubble);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+
+    // Append loading indicator
+    const loadBubble = document.createElement('div');
+    loadBubble.style.alignSelf = 'flex-start';
+    loadBubble.style.maxWidth = '85%';
+    loadBubble.style.background = 'var(--bg2)';
+    loadBubble.style.border = '1px solid var(--border)';
+    loadBubble.style.borderRadius = '12px';
+    loadBubble.style.borderTopLeftRadius = '2px';
+    loadBubble.style.padding = '10px 14px';
+    loadBubble.style.fontSize = '13px';
+    loadBubble.style.color = 'var(--text3)';
+    loadBubble.innerHTML = 'Thinking<span style="animation: pulse-dot 1s infinite;">.</span><span style="animation: pulse-dot 1.2s infinite;">.</span><span style="animation: pulse-dot 1.4s infinite;">.</span>';
+    msgContainer.appendChild(loadBubble);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+
+    try {
+      const res = await fetch('/api/public/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msgText })
+      });
+      const data = await res.json();
+      
+      // Remove loading indicator
+      msgContainer.removeChild(loadBubble);
+
+      // Append bot response
+      const botBubble = document.createElement('div');
+      botBubble.style.alignSelf = 'flex-start';
+      botBubble.style.maxWidth = '85%';
+      botBubble.style.background = 'var(--bg2)';
+      botBubble.style.border = '1px solid var(--border)';
+      botBubble.style.borderRadius = '12px';
+      botBubble.style.borderTopLeftRadius = '2px';
+      botBubble.style.padding = '10px 14px';
+      botBubble.style.fontSize = '13px';
+      botBubble.style.lineHeight = '1.6';
+      botBubble.style.color = 'var(--text2)';
+      botBubble.innerHTML = data.response;
+      msgContainer.appendChild(botBubble);
+      msgContainer.scrollTop = msgContainer.scrollHeight;
+
+    } catch (err) {
+      console.error(err);
+      if (loadBubble && loadBubble.parentNode) {
+        msgContainer.removeChild(loadBubble);
+      }
+      
+      const errBubble = document.createElement('div');
+      errBubble.style.alignSelf = 'flex-start';
+      errBubble.style.maxWidth = '85%';
+      errBubble.style.background = 'var(--bg2)';
+      errBubble.style.border = '1px solid var(--border)';
+      errBubble.style.borderRadius = '12px';
+      errBubble.style.borderTopLeftRadius = '2px';
+      errBubble.style.padding = '10px 14px';
+      errBubble.style.fontSize = '13px';
+      errBubble.style.color = '#ef4444';
+      errBubble.textContent = 'Sorry, there was a connection error. Please try again.';
+      msgContainer.appendChild(errBubble);
+      msgContainer.scrollTop = msgContainer.scrollHeight;
+    }
+  }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

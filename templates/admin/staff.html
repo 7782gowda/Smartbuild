@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}Staff — SmartBuild Admin{% endblock %}
+{% block body %}
+<div class="app-shell">
+  {% set active = 'staff' %}
+  {% include "admin/_sidebar.html" %}
+  <div class="main-content">
+    <div class="topbar">
+      <div><div class="topbar-title">Staff Management</div><div class="topbar-sub">{{ staff|length }} staff member(s)</div></div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-staff')">+ Add Staff</button>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <!-- Role summary -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px;">
+        {% for role, label, colour in [('project_manager','Project Manager','#6366f1'),('site_engineer','Site Engineer','#14b8a6'),('civil_engineer','Civil Engineer','#f59e0b')] %}
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:22px;font-weight:700;color:{{ colour }};">
+            {{ staff|selectattr('role','eq',role)|list|length }}
+          </div>
+          <div style="font-size:11px;color:var(--text3);">{{ label }}(s)</div>
+        </div>
+        {% endfor %}
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;text-align:center;">
+          <div style="font-family:var(--font2);font-size:22px;font-weight:700;color:var(--text);">{{ staff|length }}</div>
+          <div style="font-size:11px;color:var(--text3);">Total Staff</div>
+        </div>
+      </div>
+
+      <!-- Staff table -->
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Projects</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for s in staff %}
+              <tr id="staff-row-{{ s['id'] }}">
+                <td>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <div class="avatar" style="width:30px;height:30px;font-size:11px;">{{ s['name'][:2].upper() }}</div>
+                    <span style="font-weight:500;">{{ s['name'] }}</span>
+                  </div>
+                </td>
+                <td style="color:var(--text2);">{{ s['email'] }}</td>
+                <td>
+                  <span style="background:rgba(99,102,241,0.1);color:#a5b4fc;
+                                padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;">
+                    {{ s['role'].replace('_',' ')|title }}
+                  </span>
+                </td>
+                <td style="color:var(--text3);font-size:12px;">{{ s['created_at'][:10] }}</td>
+                <td>
+                  <button class="btn btn-ghost btn-sm"
+                          onclick="openAssignProjects({{ s['id'] }},'{{ s['name'] }}')">
+                    📋 Assign
+                  </button>
+                </td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-ghost btn-sm"
+                            onclick="openEditStaff({{ s['id'] }},'{{ s['name'] }}','{{ s['email'] }}','{{ s['role'] }}')"
+                            title="Edit">✏️ Edit</button>
+                    <button class="btn btn-danger btn-sm"
+                            onclick="deleteStaff({{ s['id'] }},'{{ s['name'] }}')"
+                            title="Delete">🗑️</button>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+              {% if not staff %}
+              <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text3);">No staff yet.</td></tr>
+              {% endif %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Role access reference -->
+      <div style="margin-top:20px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;">
+        <div class="font-heading" style="font-size:13px;margin-bottom:12px;">Role Access Summary</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+          {% for role, access in [
+            ('Admin','Full access — all modules, clients, staff, AI tools'),
+            ('Project Manager','Projects, expenses, risks, assign tasks, AI tools'),
+            ('Site Engineer','Upload site photos/videos, update task progress'),
+            ('Civil Engineer','View projects, log risks, view AI tools'),
+            ('Client','View own projects, site photos, post comments'),
+          ] %}
+          <div style="padding:10px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;">
+            <div style="font-weight:600;font-size:12px;color:var(--accent);margin-bottom:4px;">{{ role }}</div>
+            <div style="font-size:11px;color:var(--text2);">{{ access }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ADD STAFF -->
+<div class="modal-overlay" id="modal-add-staff">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Staff Member</div><button class="modal-close" onclick="closeModal('modal-add-staff')">×</button></div>
+    <div class="form-group"><label class="form-label">Full Name *</label><input id="as-name" class="form-input" placeholder="e.g. Kavya Sharma"></div>
+    <div class="form-group"><label class="form-label">Email *</label><input id="as-email" class="form-input" type="email" placeholder="kavya@smartbuild.com"></div>
+    <div class="form-group"><label class="form-label">Password *</label><input id="as-pass" class="form-input" type="password" placeholder="Set initial password"></div>
+    <div class="form-group"><label class="form-label">Role *</label>
+      <select id="as-role" class="form-select">
+        <option value="project_manager">Project Manager</option>
+        <option value="site_engineer">Site Engineer</option>
+        <option value="civil_engineer">Civil Engineer</option>
+      </select>
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="addStaff()">Add Staff Member</button>
+  </div>
+</div>
+
+<!-- EDIT STAFF -->
+<div class="modal-overlay" id="modal-edit-staff">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Edit Staff Member</div><button class="modal-close" onclick="closeModal('modal-edit-staff')">×</button></div>
+    <input type="hidden" id="es-id">
+    <div class="form-group"><label class="form-label">Full Name *</label><input id="es-name" class="form-input"></div>
+    <div class="form-group"><label class="form-label">Email *</label><input id="es-email" class="form-input" type="email"></div>
+    <div class="form-group"><label class="form-label">New Password <span style="color:var(--text3);font-weight:400">(blank = keep)</span></label><input id="es-pass" class="form-input" type="password" placeholder="Leave blank to keep existing"></div>
+    <div class="form-group"><label class="form-label">Role</label>
+      <select id="es-role" class="form-select">
+        <option value="project_manager">Project Manager</option>
+        <option value="site_engineer">Site Engineer</option>
+        <option value="civil_engineer">Civil Engineer</option>
+      </select>
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="saveEditStaff()">Save Changes</button>
+  </div>
+</div>
+
+<!-- ASSIGN PROJECTS -->
+<div class="modal-overlay" id="modal-assign">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Assign Projects — <span id="assign-name"></span></div>
+      <button class="modal-close" onclick="closeModal('modal-assign')">×</button>
+    </div>
+    <input type="hidden" id="assign-uid">
+    <div id="assign-project-list" style="display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;margin-bottom:16px;"></div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="saveAssignment()">Save Assignments</button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+async function addStaff() {
+  const d={name:document.getElementById('as-name').value.trim(),email:document.getElementById('as-email').value.trim(),password:document.getElementById('as-pass').value,role:document.getElementById('as-role').value};
+  if(!d.name||!d.email||!d.password){showToast('All fields required.','error');return;}
+  const res=await fetch('/api/admin/staff/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+  const data=await res.json();
+  if(data.success){showToast('Staff added!');closeModal('modal-add-staff');setTimeout(()=>location.reload(),1000);}
+  else showToast(data.error||'Failed','error');
+}
+function openEditStaff(id,name,email,role) {
+  document.getElementById('es-id').value=id;
+  document.getElementById('es-name').value=name;
+  document.getElementById('es-email').value=email;
+  document.getElementById('es-role').value=role;
+  document.getElementById('es-pass').value='';
+  openModal('modal-edit-staff');
+}
+async function saveEditStaff() {
+  const id=document.getElementById('es-id').value;
+  const d={name:document.getElementById('es-name').value.trim(),email:document.getElementById('es-email').value.trim(),role:document.getElementById('es-role').value};
+  const pass=document.getElementById('es-pass').value;
+  if(pass) d.password=pass;
+  const res=await fetch(`/api/admin/staff/${id}/edit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+  const data=await res.json();
+  if(data.success){showToast('Staff updated!');closeModal('modal-edit-staff');setTimeout(()=>location.reload(),1000);}
+  else showToast(data.error||'Failed','error');
+}
+async function deleteStaff(id,name) {
+  if(!confirm(`Remove staff member "${name}"?`))return;
+  const res=await fetch(`/api/admin/staff/${id}/delete`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const d=await res.json();
+  if(d.success){showToast('Staff removed.');document.getElementById('staff-row-'+id)?.remove();}
+  else showToast('Failed','error');
+}
+async function openAssignProjects(uid,name) {
+  document.getElementById('assign-uid').value=uid;
+  document.getElementById('assign-name').textContent=name;
+  const res=await fetch(`/api/admin/staff/${uid}/projects`);
+  const data=await res.json();
+  const container=document.getElementById('assign-project-list');
+  container.innerHTML=data.projects.map(p=>`
+    <label style="display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;cursor:pointer;">
+      <input type="checkbox" value="${p.id}" ${data.assigned.includes(p.id)?'checked':''} style="width:16px;height:16px;">
+      <div>
+        <div style="font-size:13px;font-weight:500;">${p.name}</div>
+        <div style="font-size:11px;color:var(--text3)">${p.location} · ${p.category}</div>
+      </div>
+    </label>`).join('');
+  openModal('modal-assign');
+}
+async function saveAssignment() {
+  const uid=document.getElementById('assign-uid').value;
+  const pids=Array.from(document.querySelectorAll('#assign-project-list input:checked')).map(cb=>parseInt(cb.value));
+  const res=await fetch(`/api/admin/staff/${uid}/assign`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project_ids:pids})});
+  const d=await res.json();
+  if(d.success){showToast(`Assigned ${pids.length} project(s)!`);closeModal('modal-assign');}
+  else showToast('Assignment failed','error');
+}
+</script>
+{% endblock %}
+{% endblock %}

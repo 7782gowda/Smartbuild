@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Expenses — Project Manager{% endblock %}
+{% block body %}
+<div class="app-shell">
+  <div class="sidebar">
+    <a href="/pm/dashboard" class="sidebar-logo">
+      <div class="sidebar-logo-icon">💰</div>
+      <div><div class="sidebar-logo-text">SmartBuild</div><div class="sidebar-logo-sub">Project Manager</div></div>
+    </a>
+    <nav class="sidebar-nav">
+      <div class="nav-section">My Work</div>
+      <a href="/pm/dashboard" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        My Projects
+      </a>
+      <a href="/pm/expenses" class="nav-item active">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M2 14L6 10 9 12 14 2"/></svg>
+        Expenses
+      </a>
+      <a href="/pm/risks" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><path d="M8 2L15 14H1L8 2z"/><line x1="8" y1="7" x2="8" y2="10"/></svg>
+        Risk Register
+      </a>
+      <a href="/pm/ai-tools" class="nav-item">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>
+        AI Tools
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-row">
+        <div class="avatar">{{ user.name[:2].upper() if user else 'PM' }}</div>
+        <div><div class="user-name">{{ user.name if user else '' }}</div><div class="user-role-lbl">Project Manager</div></div>
+        <a href="/logout" style="margin-left:auto;color:var(--text3);text-decoration:none;font-size:18px">⏻</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div><div class="topbar-title">Expense Management</div><div class="topbar-sub">Track and manage project expenses</div></div>
+      <div class="topbar-right">
+        <button class="btn btn-blue btn-sm" onclick="openModal('modal-add-expense')">+ Add Expense</button>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <!-- Summary KPIs -->
+      {% set total_exp = expenses|sum(attribute='amount') %}
+      <div class="grid-2 mb-20">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Recorded</div>
+          <div class="kpi-value text-accent">₹{{ "%.1f"|format(total_exp/10000000) }}Cr</div>
+          <div class="kpi-sub">{{ expenses|length }} entries</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Projects</div>
+          <div class="kpi-value" style="color:var(--purple)">{{ projects|length }}</div>
+          <div class="kpi-sub">Managed projects</div>
+        </div>
+      </div>
+
+      <!-- Expenses Table -->
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th>Vendor</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenses-body">
+              {% for e in expenses %}
+              <tr class="exp-row">
+                <td>{{ e['project_name'] }}</td>
+                <td><span style="font-size:11px;padding:4px 8px;border-radius:6px;background:var(--bg3);">{{ e['category'] }}</span></td>
+                <td>{{ e['description'] }}</td>
+                <td style="font-weight:600;">₹{{ "%.2f"|format(e['amount']/100000) }}L</td>
+                <td style="font-size:12px;">{{ e['expense_date'] }}</td>
+                <td style="font-size:12px;">{{ e['vendor'] }}</td>
+                <td style="text-align:center;">
+                  <button onclick="editExpense({{ e['id'] }}, {{ e|tojson|safe }})" class="btn btn-ghost btn-xs" title="Edit">✏️</button>
+                  <button onclick="deleteExpense({{ e['id'] }})" class="btn btn-ghost btn-xs" title="Delete">🗑️</button>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Expense Modal -->
+<div class="modal-overlay" id="modal-add-expense">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add Expense</div>
+      <button class="modal-close" onclick="closeModal('modal-add-expense')">×</button>
+    </div>
+    <input type="hidden" id="e-id">
+    <div class="form-group">
+      <label class="form-label">Project</label>
+      <select id="e-project" class="form-select">
+        {% for p in projects %}
+        <option value="{{ p['id'] }}">{{ p['name'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <select id="e-category" class="form-select">
+        <option>Civil Works</option><option>Steel Structure</option>
+        <option>MEP Systems</option><option>Finishes</option>
+        <option>Equipment</option><option>Labour</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input id="e-desc" class="form-input" placeholder="Expense description">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Amount (₹)</label>
+        <input id="e-amount" class="form-input" type="number" placeholder="500000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date</label>
+        <input id="e-date" type="date" class="form-input">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Vendor</label>
+      <input id="e-vendor" class="form-input" placeholder="Vendor name">
+    </div>
+    <button class="btn btn-blue" style="width:100%;justify-content:center;" onclick="submitExpense()">Save Expense</button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+  function editExpense(id, expenseObj) {
+    document.getElementById('modal-title').textContent = 'Edit Expense';
+    document.getElementById('e-id').value = id;
+    document.getElementById('e-project').value = expenseObj.project_id;
+    document.getElementById('e-category').value = expenseObj.category;
+    document.getElementById('e-desc').value = expenseObj.description;
+    document.getElementById('e-amount').value = expenseObj.amount;
+    document.getElementById('e-date').value = expenseObj.expense_date;
+    document.getElementById('e-vendor').value = expenseObj.vendor;
+    openModal('modal-add-expense');
+  }
+
+  async function submitExpense() {
+    const id = document.getElementById('e-id').value;
+    const data = {
+      project_id: parseInt(document.getElementById('e-project').value),
+      category: document.getElementById('e-category').value,
+      description: document.getElementById('e-desc').value,
+      amount: parseFloat(document.getElementById('e-amount').value),
+      date: document.getElementById('e-date').value,
+      vendor: document.getElementById('e-vendor').value,
+      status: 'approved'
+    };
+    
+    if (!data.project_id || !data.amount) {
+      showToast('Please fill all fields.', 'error');
+      return;
+    }
+
+    const url = id ? `/api/admin/expense/${id}/edit` : `/api/admin/expense/add`;
+    const res = await fetch(url, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) });
+    const d = await res.json();
+    
+    if (d.success) {
+      showToast(id ? 'Expense updated!' : 'Expense added!');
+      closeModal('modal-add-expense');
+      location.reload();
+    } else {
+      showToast(d.error || 'Error saving expense.', 'error');
+    }
+  }
+
+  async function deleteExpense(id) {
+    if (!confirm('Delete this expense?')) return;
+    const res = await fetch(`/api/admin/expense/${id}/delete`, { method: 'POST' });
+    const d = await res.json();
+    if (d.success) {
+      showToast('Expense deleted!');
+      location.reload();
+    } else {
+      showToast(d.error || 'Error deleting expense.', 'error');
+    }
+  }
+</script>
+{% endblock %}
+
+{% endblock %}
